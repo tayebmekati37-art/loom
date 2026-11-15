@@ -11,6 +11,9 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>> {
 /// construct the parser recognized but could not fully translate.
 pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
     let mut statements = Vec::new();
+    let mut main_statements: Vec<Statement> = Vec::new();
+    let mut paragraphs: std::collections::HashMap<String, Vec<Statement>> = std::collections::HashMap::new();
+    let mut current_para: Option<String> = None;
     let mut unsupported: Vec<UnsupportedRecord> = Vec::new();
     let mut variables: Vec<crate::ir::VariableDefinition> = Vec::new();
 
@@ -44,6 +47,17 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
 
         if let Some(var) = parse_variable_definition(line) {
             variables.push(var);
+            i += 1;
+            continue;
+        }
+
+        if let Some(label) = capture_paragraph_label(line) {
+            if let Some(prev) = current_para.take() {
+                paragraphs.insert(prev, std::mem::take(&mut statements));
+            } else {
+                main_statements = std::mem::take(&mut statements);
+            }
+            current_para = Some(label);
             i += 1;
             continue;
         }
@@ -124,7 +138,14 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
         i += 1;
     }
 
-    Ok(ParsedProgram { statements, unsupported, variables })
+    if let Some(prev) = current_para.take() {
+        paragraphs.insert(prev, std::mem::take(&mut statements));
+    } else {
+        main_statements = std::mem::take(&mut statements);
+    }
+    resolve_performs(&mut main_statements, &paragraphs, 0);
+
+    Ok(ParsedProgram { statements: main_statements, unsupported, variables })
 }
 fn parse_variable_definition(line: &str) -> Option<VariableDefinition> {
     let clean = line.replace(".", "");
@@ -369,4 +390,68 @@ fn parse_expression(tokens: &[&str]) -> Expression {
     }
 
     Expression::Literal(Literal::Int(0))
+}
+
+
+fn capture_paragraph_label(line: &str) -> Option<String> {
+    let s = line.trim();
+    if !s.ends_with('.') { return None; }
+    let body = &s[..s.len() - 1];
+    if body.is_empty() { return None; }
+    let mut chars = body.chars();
+    let first = chars.next()?;
+    if !first.is_ascii_alphabetic() { return None; }
+    for c in chars {
+        if !(c.is_ascii_alphanumeric() || c == '-') { return None; }
+    }
+    let upper = body.to_uppercase();
+    let reserved = [
+        "END-IF", "END-PERFORM", "END-EXEC",
+        "STOP", "DISPLAY", "MOVE", "ADD", "COPY", "REPLACE",
+        "PERFORM", "CALL", "IF", "COMPUTE",
+        "EXIT", "CONTINUE", "GOBACK", "INITIALIZE", "SET",
+    ];
+    if reserved.contains(&upper.as_str()) { return None; }
+    Some(upper)
+}
+
+fn resolve_performs(
+    stmts: &mut [Statement],
+    paragraphs: &std::collections::HashMap<String, Vec<Statement>>,
+    depth: usize,
+) {
+    if depth > 16 { return; }
+    for stmt in stmts.iter_mut() {
+        match stmt {
+            Statement::Perform { name, body } => {
+                if let Some(ref n) = name {
+                    if body.is_empty() {
+                        if let Some(par_body) = paragraphs.get(n) {
+                            let mut resolved = par_body.clone();
+                            resolve_performs(resolved.as_mut_slice(), paragraphs, depth + 1);
+                            *body = resolved;
+                            *name = None;
+                        }
+                    }
+                }
+                resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
+            }
+            Statement::If { then_branch, else_branch, .. } => {
+                resolve_performs(then_branch.as_mut_slice(), paragraphs, depth + 1);
+                if let Some(eb) = else_branch {
+                    resolve_performs(eb.as_mut_slice(), paragraphs, depth + 1);
+                }
+            }
+            Statement::PerformUntil { body, .. } => {
+                resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
+            }
+            Statement::PerformVarying { body, .. } => {
+                resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
+            }
+            Statement::For { body, .. } => {
+                resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
+            }
+            _ => {}
+        }
+    }
 }

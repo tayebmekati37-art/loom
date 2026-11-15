@@ -125,3 +125,27 @@ fn display_variable_emits_value() {
     let rust = translate_cobol_to_rust("DISPLAY WS-NUM");
     assert!(rust.contains("WS_NUM"), "got:\n{}", rust);
 }
+
+
+#[test]
+fn perform_cobol_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/perform/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/perform/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected = std::fs::read_to_string(&exp_path).expect("read expected.txt")
+        .trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "perform fixture mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn perform_resolves_paragraph_body() {
+    let src = "PERFORM CALC\nSTOP RUN.\nCALC.\nDISPLAY 'HI'";
+    let rust = translate_cobol_to_rust(src);
+    assert!(
+        rust.contains(r#"println!("HI")"#),
+        "paragraph not inlined; got:\n{}", rust
+    );
+}
