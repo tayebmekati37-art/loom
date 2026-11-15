@@ -25,20 +25,30 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
     match stmt {
         Statement::NoOp => {}
 
-        Statement::Display { value } => match value {
-            Literal::Int(i) => {
-                writeln!(out, "{}println!(\"{{}}\", {});", pad, i).unwrap();
+        Statement::Display { value, variable } => {
+            if let Some(var_name) = variable {
+                writeln!(out, "{}println!(\"{{}}\", {});", pad, rust_ident(var_name)).unwrap();
+            } else {
+                match value {
+                    Literal::Int(i) => {
+                        writeln!(out, "{}println!(\"{{}}\", {});", pad, i).unwrap();
+                    }
+                    Literal::String(s) => {
+                        writeln!(out, "{}println!(\"{}\");", pad, s).unwrap();
+                    }
+                }
             }
-
-            Literal::String(s) => {
-                writeln!(out, "{}println!(\"{}\");", pad, s).unwrap();
-            }
-        },
-
-        Statement::Move { target, .. } => {
-            writeln!(out, "{}// MOVE -> {}", pad, target).unwrap();
         }
 
+        Statement::Move { source, target } => {
+            let target_ident = rust_ident(target);
+            let source_expr = match source {
+                Source::Literal(n) => format!("{}.0", n),
+                Source::LiteralString(s) => format!("{:?}.to_string()", s),
+                Source::Variable(v) => rust_ident(v),
+            };
+            writeln!(out, "{}{} = {};", pad, target_ident, source_expr).unwrap();
+        }
         Statement::Add { target, value } => {
             writeln!(out, "{}{} += {};", pad, target, value).unwrap();
         }
@@ -126,4 +136,29 @@ pub fn translate(function: &Function) -> String {
 
 pub fn translate_function(function: &Function) -> String {
     translate(function)
+}
+
+pub fn translate_function_with_vars(
+    function: &Function,
+    variables: &[VariableDefinition],
+) -> String {
+    let mut out = String::new();
+    writeln!(out, "fn {}() {{", function.name).unwrap();
+    for v in variables {
+        let (ty, default) = match &v.pic {
+            Some(PicType::Alpha) => ("String", "String::new()"),
+            _ => ("f64", "0.0"),
+        };
+        let ident = rust_ident(&v.name);
+        writeln!(out, "    let mut {}: {} = {};", ident, ty, default).unwrap();
+    }
+    for stmt in &function.body {
+        translate_statement(stmt, 1, &mut out);
+    }
+    writeln!(out, "}}").unwrap();
+    out
+}
+
+fn rust_ident(name: &str) -> String {
+    name.replace('-', "_")
 }

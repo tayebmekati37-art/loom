@@ -132,7 +132,7 @@ fn main() -> anyhow::Result<()> {
                 "javascript" => println!("{}", translate_javascript::translate(&func)),
                 "csharp" => println!("{}", translate_csharp::translate(&func)),
                 "go" => println!("{}", translate_go::translate(&func)),
-                "rust" => println!("{}", translate_rust::translate_function(&func)),
+                "rust" => println!("{}", translate_rust::translate_function_with_vars(&func, &parsed.variables)),
                 "typescript" => println!("{}", translate_typescript::translate(&func)),
                 "kotlin" => println!("{}", translate_kotlin::translate(&func)),
                 "swift" => println!("{}", translate_swift::translate(&func)),

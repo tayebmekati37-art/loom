@@ -482,6 +482,7 @@ mod structured_cfg_tests {
                 },
                 Statement::Display {
                     value: Literal::String("DONE".to_string()),
+                    variable: None,
                 },
             ],
         };

@@ -18,12 +18,13 @@ use loom::translate_rust;
 use std::process::Command;
 
 fn translate_cobol_to_rust(source: &str) -> String {
-    let statements = parser_cobol::parse_program(source).expect("COBOL parse must succeed");
+    let parsed = parser_cobol::parse_program_with_unsupported(source)
+        .expect("COBOL parse must succeed");
     let function = Function {
         name: "translated_func".to_string(),
-        body: statements,
+        body: parsed.statements,
     };
-    translate_rust::translate_function(&function)
+    translate_rust::translate_function_with_vars(&function, &parsed.variables)
 }
 
 fn compile_and_run(rust_code: &str) -> String {
@@ -97,4 +98,30 @@ fn stop_run_emits_return() {
         "expected `return;` for STOP RUN; got:\n{}",
         rust
     );
+}
+
+
+#[test]
+fn pic_cobol_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/pic/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/pic/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected = std::fs::read_to_string(&exp_path).expect("read expected.txt")
+        .trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "pic fixture mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn move_literal_emits_assignment() {
+    let rust = translate_cobol_to_rust("MOVE 42 TO WS-NUM");
+    assert!(rust.contains("WS_NUM = 42.0;"), "got:\n{}", rust);
+}
+
+#[test]
+fn display_variable_emits_value() {
+    let rust = translate_cobol_to_rust("DISPLAY WS-NUM");
+    assert!(rust.contains("WS_NUM"), "got:\n{}", rust);
 }

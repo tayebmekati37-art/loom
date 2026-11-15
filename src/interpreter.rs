@@ -183,7 +183,7 @@ impl Interpreter {
                 }
             }
 
-            crate::ir::Statement::Display { value } => match value {
+            crate::ir::Statement::Display { value, .. } => match value {
                 crate::ir::Literal::Int(i) => {
                     println!("{}", i)
                 }

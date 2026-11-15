@@ -93,6 +93,8 @@ pub enum Statement {
 
     Display {
         value: Literal,
+        #[serde(default)]
+        variable: Option<String>,
     },
 
     Move {
@@ -623,13 +625,14 @@ pub struct UnsupportedRecord {
 pub struct ParsedProgram {
     pub statements: Vec<Statement>,
     pub unsupported: Vec<UnsupportedRecord>,
+    pub variables: Vec<VariableDefinition>,
 }
 
 impl ParsedProgram {
     pub fn empty() -> Self {
-        Self { statements: Vec::new(), unsupported: Vec::new() }
+        Self { statements: Vec::new(), unsupported: Vec::new(), variables: Vec::new() }
     }
     pub fn from_statements(statements: Vec<Statement>) -> Self {
-        Self { statements, unsupported: Vec::new() }
+        Self { statements, unsupported: Vec::new(), variables: Vec::new() }
     }
 }

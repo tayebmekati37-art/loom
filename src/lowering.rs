@@ -9,6 +9,7 @@ pub fn lower_statement(stmt: &AstStatement) -> Statement {
     match stmt {
         AstStatement::Display { value } => Statement::Display {
             value: Literal::String(value.clone()),
+            variable: None,
         },
 
         AstStatement::Move { source, target } => Statement::Move {

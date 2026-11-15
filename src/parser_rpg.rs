@@ -49,6 +49,7 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
                 let comment = format!("# MULT {} TO {} not implemented", tokens[1], tokens[3]);
                 statements.push(Statement::Display {
                     value: Literal::String(comment),
+                    variable: None,
                 });
             }
             "DIV" => {
@@ -57,6 +58,7 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
                 let comment = format!("# DIV {} TO {} not implemented", tokens[1], tokens[3]);
                 statements.push(Statement::Display {
                     value: Literal::String(comment),
+                    variable: None,
                 });
             }
             "DISPLAY" | "DSPLY" => {
@@ -69,7 +71,7 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
                 } else {
                     Literal::String(lit_str.trim_matches('\'').to_string())
                 };
-                statements.push(Statement::Display { value: lit });
+                statements.push(Statement::Display { value: lit, variable: None });
             }
             "IF" => {
                 eprintln!("IF not implemented, ignoring: {}", line);

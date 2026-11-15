@@ -12,7 +12,7 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>> {
 pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
     let mut statements = Vec::new();
     let mut unsupported: Vec<UnsupportedRecord> = Vec::new();
-    let _variables: Vec<crate::ir::VariableDefinition> = Vec::new();
+    let mut variables: Vec<crate::ir::VariableDefinition> = Vec::new();
 
     let lines: Vec<&str> = input.lines().collect();
     let mut i = 0;
@@ -42,7 +42,8 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
             continue;
         }
 
-        if parse_variable_definition(line).is_some() {
+        if let Some(var) = parse_variable_definition(line) {
+            variables.push(var);
             i += 1;
             continue;
         }
@@ -123,7 +124,7 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
         i += 1;
     }
 
-    Ok(ParsedProgram { statements, unsupported })
+    Ok(ParsedProgram { statements, unsupported, variables })
 }
 fn parse_variable_definition(line: &str) -> Option<VariableDefinition> {
     let clean = line.replace(".", "");
@@ -223,16 +224,30 @@ fn parse_statement(
     match parts[0].to_lowercase().as_str() {
         "display" => {
             if parts.len() < 2 { anyhow::bail!("Invalid DISPLAY"); }
-            let joined = parts[1..].join(" ");
-            let trimmed = joined
-                .trim_matches(|c| c == '\'' || c == '"')
-                .to_string();
-            Ok(Statement::Display { value: Literal::String(trimmed) })
+            let first = parts[1];
+            if first.starts_with('\'') || first.starts_with('"') {
+                let joined = parts[1..].join(" ");
+                let trimmed = joined.trim_matches(|c| c == '\'' || c == '"').to_string();
+                Ok(Statement::Display { value: Literal::String(trimmed), variable: None })
+            } else if let Ok(n) = first.parse::<i64>() {
+                Ok(Statement::Display { value: Literal::Int(n), variable: None })
+            } else {
+                Ok(Statement::Display { value: Literal::String(String::new()), variable: Some(first.to_string()) })
+            }
         }
         "move" => {
             if parts.len() < 4 { anyhow::bail!("Invalid MOVE"); }
-            Ok(Statement::Move { source: Source::Variable(parts[1].to_string()), target: parts[3].to_string() })
+            let raw = parts[1];
+            let source = if raw.starts_with('\'') || raw.starts_with('"') {
+                Source::LiteralString(raw.trim_matches(|c| c == '\'' || c == '"').to_string())
+            } else if let Ok(n) = raw.parse::<i64>() {
+                Source::Literal(n)
+            } else {
+                Source::Variable(raw.to_string())
+            };
+            Ok(Statement::Move { source, target: parts[3].to_string() })
         }
+
         "add" => {
             if parts.len() < 4 { anyhow::bail!("Invalid ADD"); }
             let value = match parts[1].parse::<i64>() {
@@ -246,7 +261,10 @@ fn parse_statement(
                     0
                 }
             };
-            Ok(Statement::Add { value, target: parts[3].to_string() })
+            Ok(Statement::Add {
+                value,
+                target: parts[3].to_string(),
+            })
         }
         "copy" => {
             if parts.len() < 2 { anyhow::bail!("Invalid COPY"); }

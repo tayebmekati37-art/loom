@@ -82,7 +82,7 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
             } else {
                 Literal::String(expr.to_string())
             };
-            statements.push(Statement::Display { value: lit });
+            statements.push(Statement::Display { value: lit, variable: None });
         } else {
             eprintln!("Ignored PL/I statement: {}", line);
         }
