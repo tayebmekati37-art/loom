@@ -1,0 +1,3 @@
+      MOVE 10 TO WS-COUNT
+      ADD 5 TO WS-COUNT
+      DSPLY WS-COUNT

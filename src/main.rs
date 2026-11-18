@@ -93,8 +93,8 @@ fn parse_legacy(input: &str, lang: &str) -> anyhow::Result<ir::ParsedProgram> {
     match lang {
         "simple" => parser::parse_program(&content).map(ir::ParsedProgram::from_statements),
         "cobol" => parser_cobol::parse_program_with_unsupported(&content),
-        "rpg" => parser_rpg::parse_program(&content).map(ir::ParsedProgram::from_statements),
-        "pli" => parser_pli::parse_program(&content).map(ir::ParsedProgram::from_statements),
+        "rpg" => parser_rpg::parse_program_with_vars(&content),
+        "pli" => parser_pli::parse_program_with_vars(&content),
         "jcl" => parser_jcl::parse_program(&content).map(ir::ParsedProgram::from_statements),
         "asm" => parser_asm::parse_program(&content).map(ir::ParsedProgram::from_statements),
         _ => anyhow::bail!("Unsupported legacy language: {}", lang),

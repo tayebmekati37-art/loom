@@ -1,0 +1,2 @@
+      MOVE 100 TO WS-AMOUNT
+      DSPLY WS-AMOUNT

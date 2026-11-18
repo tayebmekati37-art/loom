@@ -1,22 +1,26 @@
-use crate::ir::{Literal, Source, Statement};
+use crate::ir::{Literal, ParsedProgram, PicType, Source, Statement, UnsupportedRecord, VariableDefinition};
+use std::collections::HashSet;
 
 pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
+    parse_program_with_vars(input).map(|p| p.statements)
+}
+
+pub fn parse_program_with_vars(input: &str) -> Result<ParsedProgram, anyhow::Error> {
     let input = input.trim_start_matches('\u{feff}');
     let mut statements = Vec::new();
+    let mut variables: Vec<VariableDefinition> = Vec::new();
+    let mut var_names: HashSet<String> = HashSet::new();
     for line in input.lines() {
         let code = if line.len() >= 72 { &line[6..72] } else { line };
         let trimmed = code.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
+        if trimmed.is_empty() { continue; }
         let mut tokens: Vec<&str> = trimmed.split_whitespace().collect();
-        if tokens.first() == Some(&"C") {
-            tokens.remove(0);
-        }
-        if tokens.len() < 3 {
-            continue;
-        }
+        if tokens.first() == Some(&"C") { tokens.remove(0); }
+        if tokens.is_empty() { continue; }
         let op = tokens[0].to_uppercase();
+        let is_display = op == "DSPLY" || op == "DISPLAY";
+        let min_tokens = if is_display { 2 } else { 3 };
+        if tokens.len() < min_tokens { continue; }
         match op.as_str() {
             "MOVE" => {
                 if tokens.len() < 4 || tokens[2].to_uppercase() != "TO" {
@@ -28,6 +32,9 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
                     Source::Variable(tokens[1].to_string())
                 };
                 let target = tokens[3].to_string();
+                if var_names.insert(target.clone()) {
+                    variables.push(mk_var(target.clone()));
+                }
                 statements.push(Statement::Move { source, target });
             }
             "ADD" | "SUB" => {
@@ -36,48 +43,60 @@ pub fn parse_program(input: &str) -> Result<Vec<Statement>, anyhow::Error> {
                 }
                 let value = tokens[1].parse::<i64>()?;
                 let target = tokens[3].to_string();
-                let signed_value = if op == "ADD" { value } else { -value };
-                statements.push(Statement::Add {
-                    target,
-                    value: signed_value,
-                });
+                let signed = if op == "ADD" { value } else { -value };
+                if var_names.insert(target.clone()) {
+                    variables.push(mk_var(target.clone()));
+                }
+                statements.push(Statement::Add { target, value: signed });
             }
             "MULT" => {
-                // Multiplication not yet implemented in IR Ã¢â‚¬â€œ emit a comment and ignore
                 eprintln!("MULT not implemented, ignoring: {}", line);
-                // Optionally, add a comment as a Display statement
-                let comment = format!("# MULT {} TO {} not implemented", tokens[1], tokens[3]);
-                statements.push(Statement::Display {
-                    value: Literal::String(comment),
-                    variable: None,
-                });
+                let c = format!("# MULT {} TO {} not implemented", tokens[1], tokens.get(3).unwrap_or(&""));
+                statements.push(Statement::Display { value: Literal::String(c), variable: None });
             }
             "DIV" => {
-                // Division not yet implemented Ã¢â‚¬â€œ emit a comment
                 eprintln!("DIV not implemented, ignoring: {}", line);
-                let comment = format!("# DIV {} TO {} not implemented", tokens[1], tokens[3]);
-                statements.push(Statement::Display {
-                    value: Literal::String(comment),
-                    variable: None,
-                });
+                let c = format!("# DIV {} TO {} not implemented", tokens[1], tokens.get(3).unwrap_or(&""));
+                statements.push(Statement::Display { value: Literal::String(c), variable: None });
             }
             "DISPLAY" | "DSPLY" => {
                 if tokens.len() < 2 {
                     anyhow::bail!("Invalid DISPLAY: {}", line);
                 }
-                let lit_str = tokens[1..].join(" ");
-                let lit = if let Ok(num) = lit_str.parse::<i64>() {
-                    Literal::Int(num)
+                let text = tokens[1..].join(" ");
+                let is_bare_ident = !text.is_empty()
+                    && text.chars().next().map_or(false, |c| c.is_ascii_alphabetic())
+                    && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+                if is_bare_ident && var_names.contains(&text) {
+                    statements.push(Statement::Display {
+                        value: Literal::String(String::new()),
+                        variable: Some(text),
+                    });
+                } else if let Ok(n) = text.parse::<i64>() {
+                    statements.push(Statement::Display { value: Literal::Int(n), variable: None });
                 } else {
-                    Literal::String(lit_str.trim_matches('\'').to_string())
-                };
-                statements.push(Statement::Display { value: lit, variable: None });
+                    statements.push(Statement::Display {
+                        value: Literal::String(text.trim_matches('\'').to_string()),
+                        variable: None,
+                    });
+                }
             }
-            "IF" => {
-                eprintln!("IF not implemented, ignoring: {}", line);
-            }
+            "IF" => { eprintln!("IF not implemented, ignoring: {}", line); }
             _ => eprintln!("Unsupported opcode: {} (ignored)", op),
         }
     }
-    Ok(statements)
+    Ok(ParsedProgram { statements, unsupported: Vec::<UnsupportedRecord>::new(), variables })
+}
+
+fn mk_var(name: String) -> VariableDefinition {
+    VariableDefinition {
+        picture: None,
+        name,
+        pic: Some(PicType::Numeric),
+        occurs: None,
+        redefines: None,
+        initial_value: None,
+        comp_type: None,
+        ssa_version: None,
+    }
 }

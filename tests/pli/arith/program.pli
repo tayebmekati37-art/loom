@@ -1,0 +1,3 @@
+X = 10;
+X = X + 5;
+PUT SKIP LIST (X);

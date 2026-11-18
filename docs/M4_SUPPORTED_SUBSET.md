@@ -1,30 +1,45 @@
 # M4 Supported Subset (RPG + PL/I)
 
-## Validated end-to-end (M4.1)
+## Validated end-to-end
 
 | Fixture | Constructs | Output |
 |---|---|---|
-| tests/rpg/hello  | DSPLY '<lit>' (2+ words)   | HELLO WORLD |
-| tests/rpg/two    | Two DSPLY lines            | FIRST VALUE / SECOND VAL |
-| tests/pli/hello  | PUT SKIP LIST (<ident>)    | HELLO |
-| tests/pli/number | PUT SKIP LIST (<int>)      | 42 |
+| tests/rpg/hello  | DSPLY '<lit>' (2+ words)         | HELLO WORLD |
+| tests/rpg/two    | Two DSPLY lines                  | FIRST VALUE / SECOND VAL |
+| tests/rpg/vars   | MOVE n TO X; DSPLY X             | 100 |
+| tests/rpg/arith  | MOVE n TO X; ADD m TO X; DSPLY X | 15 |
+| tests/pli/hello  | PUT SKIP LIST (<ident>)          | HELLO |
+| tests/pli/number | PUT SKIP LIST (<int>)            | 42 |
+| tests/pli/vars   | X = n; PUT SKIP LIST (X)         | 100 |
+| tests/pli/arith  | X = n; X = X + m; PUT (X)        | 15 |
 
-## Parser quirks M4.1 relies on
+## Supported subset
 
-- **RPG**: requires at least 3 whitespace-separated tokens per line. DSPLY '<single-word>' (2 tokens) is skipped. DSPLY '<two-word>' (3 tokens) works.
-- **PL/I**: PUT SKIP LIST(...) must have a space before the opening paren, because the parser checks 	okens[2] == 'LIST'. PUT SKIP LIST (X) works; PUT SKIP LIST(X) is ignored with a stderr note.
+- Statement::Display with Literal::String, Literal::Int, or variable reference
+- Statement::Move with Source::Literal or Source::Variable
+- Statement::Add (declares target variable if new; emits 'X += N.0;')
+
+## Variable handling
+
+- Every MOVE/ADD/assignment target is registered as VariableDefinition { PicType::Numeric }.
+- translate_function_with_vars emits 'let mut NAME: f64 = 0.0;' at the top.
+- DISPLAY / PUT SKIP LIST with a bare identifier previously declared emits a variable reference; otherwise treated as literal text.
+- Declaration-order-sensitive.
+
+## Known parser quirks
+
+- RPG: DSPLY <var> requires 2 tokens; DSPLY '<lit>' requires 3+ tokens.
+- PL/I: PUT SKIP LIST(...) must have a space before the opening paren.
 
 ## Not validated
 
-- Real RPG or PL/I runtime comparison (no interpreter available).
-- Variables / arithmetic / variable-display: neither parser emits VariableDefinition, so MOVE and ADD produce no declarations; only literal DISPLAY compiles.
-- RPG IF, MULT, DIV: ignored (MULT/DIV emit '# ... not implemented' comments).
-- PL/I declarations (DCL), DO/END, structured IF, CALL.
-- RPG fixed-format columns, indicators, C-column stacking, control levels.
+- Real RPG or PL/I runtime (no interpreter available).
+- Complex expressions: 'X = Y + Z' falls back to Add ignoring Y; only 'X = X + N' or 'X = N' produce correct results.
+- RPG IF, MULT, DIV ignored.
+- PLI DCL declarations, DO/END, structured IF, CALL.
 
 ## Deferred
 
-- M4.2: variables, arithmetic, variable-display (requires parser changes to emit VariableDefinition).
 - M5: Python and C++ targets.
 - M7: interpreter variable lookup.
 
@@ -32,4 +47,4 @@
 
     cargo test --test multi_lang_pipeline
 
-All 4 tests should pass.
+All 8 tests should pass.

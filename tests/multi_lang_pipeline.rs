@@ -6,15 +6,15 @@ use loom::translate_rust;
 use std::process::Command;
 
 fn translate_rpg_to_rust(source: &str) -> String {
-    let statements = parser_rpg::parse_program(source).expect("RPG parse must succeed");
-    let function = Function { name: "translated_func".to_string(), body: statements };
-    translate_rust::translate_function(&function)
+    let parsed = parser_rpg::parse_program_with_vars(source).expect("RPG parse must succeed");
+    let function = Function { name: "translated_func".to_string(), body: parsed.statements };
+    translate_rust::translate_function_with_vars(&function, &parsed.variables)
 }
 
 fn translate_pli_to_rust(source: &str) -> String {
-    let statements = parser_pli::parse_program(source).expect("PL/I parse must succeed");
-    let function = Function { name: "translated_func".to_string(), body: statements };
-    translate_rust::translate_function(&function)
+    let parsed = parser_pli::parse_program_with_vars(source).expect("PL/I parse must succeed");
+    let function = Function { name: "translated_func".to_string(), body: parsed.statements };
+    translate_rust::translate_function_with_vars(&function, &parsed.variables)
 }
 
 fn compile_and_run(rust_code: &str) -> String {
@@ -64,4 +64,25 @@ fn pli_hello_fixture_translates_and_runs() {
 #[test]
 fn pli_number_fixture_translates_and_runs() {
     run_fixture("tests/pli/number", "program.pli", translate_pli_to_rust);
+}
+
+
+#[test]
+fn rpg_vars_fixture_translates_and_runs() {
+    run_fixture("tests/rpg/vars", "program.rpg", translate_rpg_to_rust);
+}
+
+#[test]
+fn rpg_arith_fixture_translates_and_runs() {
+    run_fixture("tests/rpg/arith", "program.rpg", translate_rpg_to_rust);
+}
+
+#[test]
+fn pli_vars_fixture_translates_and_runs() {
+    run_fixture("tests/pli/vars", "program.pli", translate_pli_to_rust);
+}
+
+#[test]
+fn pli_arith_fixture_translates_and_runs() {
+    run_fixture("tests/pli/arith", "program.pli", translate_pli_to_rust);
 }

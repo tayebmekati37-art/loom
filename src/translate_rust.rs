@@ -50,7 +50,8 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             writeln!(out, "{}{} = {};", pad, target_ident, source_expr).unwrap();
         }
         Statement::Add { target, value } => {
-            writeln!(out, "{}{} += {};", pad, target, value).unwrap();
+            let target_ident = rust_ident(target);
+            writeln!(out, "{}{} += {}.0;", pad, target_ident, value).unwrap();
         }
 
         Statement::Compute { target, expr } => {
