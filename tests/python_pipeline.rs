@@ -81,3 +81,39 @@ fn python_translate_emits_return_for_stop_run() {
     let py = translate_cobol_to_python("STOP RUN");
     assert!(py.contains("return"), "got:\n{}", py);
 }
+
+fn translate_cobol_to_python_with_vars(source: &str) -> String {
+    let parsed = parser_cobol::parse_program_with_unsupported(source)
+        .expect("COBOL parse must succeed");
+    let function = Function {
+        name: "translated_func".to_string(),
+        body: parsed.statements,
+    };
+    translate_python::translate_with_vars(&function, &parsed.variables)
+}
+
+#[test]
+fn vars_python_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/python/vars/program.cob", dir);
+    let exp_path = format!("{}/tests/python/vars/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected_raw = std::fs::read_to_string(&exp_path).expect("read expected.txt");
+    let expected = expected_raw.replace("\r\n", "\n").trim().to_string();
+    let py = translate_cobol_to_python_with_vars(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "vars fixture mismatch:\n{}\n", py);
+}
+
+#[test]
+fn arith_python_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/python/arith/program.cob", dir);
+    let exp_path = format!("{}/tests/python/arith/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected_raw = std::fs::read_to_string(&exp_path).expect("read expected.txt");
+    let expected = expected_raw.replace("\r\n", "\n").trim().to_string();
+    let py = translate_cobol_to_python_with_vars(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "arith fixture mismatch:\n{}\n", py);
+}

@@ -24,7 +24,7 @@ pub fn translate_with_vars(function: &Function, variables: &[VariableDefinition]
     for v in variables {
         let default = match &v.pic {
             Some(PicType::Alpha) => "\"\"",
-            _ => "0.0",
+            _ => "0",
         };
         writeln!(out, "    {} = {}", python_ident(&v.name), default).unwrap();
     }
@@ -62,6 +62,19 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                     }
                 }
             }
+        }
+        Statement::Move { source, target } => {
+            let target_ident = python_ident(target);
+            let source_expr = match source {
+                Source::Literal(n) => format!("{}", n),
+                Source::LiteralString(s) => format!("{:?}", s),
+                Source::Variable(v) => python_ident(v),
+            };
+            writeln!(out, "{}{} = {}", pad, target_ident, source_expr).unwrap();
+        }
+        Statement::Add { target, value } => {
+            let target_ident = python_ident(target);
+            writeln!(out, "{}{} += {}", pad, target_ident, value).unwrap();
         }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();

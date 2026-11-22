@@ -128,7 +128,7 @@ fn main() -> anyhow::Result<()> {
             };
 
             match target.as_str() {
-                "python" => println!("{}", translate_python::translate(&func)),
+                "python" => println!("{}", translate_python::translate_with_vars(&func, &parsed.variables)),
                 "javascript" => println!("{}", translate_javascript::translate(&func)),
                 "csharp" => println!("{}", translate_csharp::translate(&func)),
                 "go" => println!("{}", translate_go::translate(&func)),
@@ -217,7 +217,7 @@ fn main() -> anyhow::Result<()> {
                 interpreter.add_function(func.clone());
 
                 let legacy_output = interpreter.run(&func.name, inputs_map.clone());
-                let python_code = translate_python::translate(&func);
+                let python_code = translate_python::translate_with_vars(&func, &parsed.variables);
                 let python_output = run_python(&python_code, inputs_map)?;
 
                 if legacy_output == python_output {
