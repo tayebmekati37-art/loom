@@ -1,6 +1,14 @@
 # M5 Supported Subset (Python + C++)
 
-## M5.2 (this commit): Python variables + arithmetic
+## M5.3 (this commit): IF control flow for Rust and Python
+
+Both `translate_rust` and `translate_python` now emit valid conditionals.
+Operators `=` -> `==`, `<>` -> `!=`. Identifiers sanitized via
+`rust_ident` / `python_ident`. Numeric operands gain `.0` suffix in Rust
+(all numeric PIC types map to f64); Python keeps integers as integers.
+
+New fixtures: `tests/cobol/if_equals/` -> TEN (Rust), `tests/python/if_equals/` -> TEN (Python).
+## M5.2 (previous): Python variables + arithmetic
 
 | Fixture | Constructs | Output |
 |---|---|---|

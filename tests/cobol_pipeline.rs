@@ -149,3 +149,17 @@ fn perform_resolves_paragraph_body() {
         "paragraph not inlined; got:\n{}", rust
     );
 }
+
+
+#[test]
+fn if_equals_cobol_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/if_equals/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/if_equals/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected = std::fs::read_to_string(&exp_path).expect("read expected.txt")
+        .trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "if_equals fixture mismatch:\n{}\n", rust);
+}

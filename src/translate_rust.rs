@@ -63,12 +63,10 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             then_branch,
             else_branch,
         } => {
-            writeln!(
-                out,
-                "{}if {} {} {} {{",
-                pad, condition.left, condition.operator, condition.right
-            )
-            .unwrap();
+            let lhs = rust_operand(&condition.left);
+            let op = rust_operator(&condition.operator);
+            let rhs = rust_operand(&condition.right);
+            writeln!(out, "{}if {} {} {} {{", pad, lhs, op, rhs).unwrap();
 
             for stmt in then_branch {
                 translate_statement(stmt, level + 1, out);
@@ -86,7 +84,6 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}}}", pad).unwrap();
             }
         }
-
         Statement::Perform { body, .. } => {
             for stmt in body {
                 translate_statement(stmt, level, out);
@@ -162,4 +159,21 @@ pub fn translate_function_with_vars(
 
 fn rust_ident(name: &str) -> String {
     name.replace('-', "_")
+}
+
+
+fn rust_operand(s: &str) -> String {
+    if s.parse::<i64>().is_ok() {
+        format!("{}.0", s)
+    } else {
+        rust_ident(s)
+    }
+}
+
+fn rust_operator(op: &str) -> &str {
+    match op {
+        "=" => "==",
+        "<>" => "!=",
+        _ => op,
+    }
 }

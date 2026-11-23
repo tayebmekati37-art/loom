@@ -76,8 +76,55 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = python_ident(target);
             writeln!(out, "{}{} += {}", pad, target_ident, value).unwrap();
         }
+        Statement::If {
+            condition,
+            then_branch,
+            else_branch,
+        } => {
+            let lhs = py_operand(&condition.left);
+            let op = py_operator(&condition.operator);
+            let rhs = py_operand(&condition.right);
+            writeln!(out, "{}if {} {} {}:", pad, lhs, op, rhs).unwrap();
+
+            if then_branch.is_empty() {
+                writeln!(out, "{}    pass", pad).unwrap();
+            } else {
+                for stmt in then_branch {
+                    translate_statement(stmt, level + 1, out);
+                }
+            }
+
+            if let Some(else_branch) = else_branch {
+                writeln!(out, "{}else:", pad).unwrap();
+
+                if else_branch.is_empty() {
+                    writeln!(out, "{}    pass", pad).unwrap();
+                } else {
+                    for stmt in else_branch {
+                        translate_statement(stmt, level + 1, out);
+                    }
+                }
+            }
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }
+    }
+}
+
+
+fn py_operand(s: &str) -> String {
+    if s.parse::<i64>().is_ok() {
+        s.to_string()
+    } else {
+        python_ident(s)
+    }
+}
+
+fn py_operator(op: &str) -> &str {
+    match op {
+        "=" => "==",
+        "<>" => "!=",
+        _ => op,
     }
 }

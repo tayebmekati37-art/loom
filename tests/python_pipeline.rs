@@ -117,3 +117,17 @@ fn arith_python_fixture_translates_and_runs() {
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "arith fixture mismatch:\n{}\n", py);
 }
+
+
+#[test]
+fn if_equals_python_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/python/if_equals/program.cob", dir);
+    let exp_path = format!("{}/tests/python/if_equals/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected_raw = std::fs::read_to_string(&exp_path).expect("read expected.txt");
+    let expected = expected_raw.replace("\r\n", "\n").trim().to_string();
+    let py = translate_cobol_to_python_with_vars(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "if_equals python fixture mismatch:\n{}\n", py);
+}
