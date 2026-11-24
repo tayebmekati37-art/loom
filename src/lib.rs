@@ -11,6 +11,7 @@ pub mod parser_pli;
 pub mod parser_rpg;
 pub mod pic_parser;
 
+pub mod translate_cpp;
 pub mod translate_csharp;
 pub mod translate_dart;
 pub mod translate_go;

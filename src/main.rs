@@ -15,6 +15,7 @@ mod parser_pli;
 mod parser_rpg;
 mod pic_parser;
 mod semantic;
+mod translate_cpp;
 mod translate_csharp;
 mod translate_dart;
 mod translate_go;
@@ -133,6 +134,7 @@ fn main() -> anyhow::Result<()> {
                 "csharp" => println!("{}", translate_csharp::translate(&func)),
                 "go" => println!("{}", translate_go::translate(&func)),
                 "rust" => println!("{}", translate_rust::translate_function_with_vars(&func, &parsed.variables)),
+            "cpp" => println!("{}", translate_cpp::translate_with_vars(&func, &parsed.variables)),
                 "typescript" => println!("{}", translate_typescript::translate(&func)),
                 "kotlin" => println!("{}", translate_kotlin::translate(&func)),
                 "swift" => println!("{}", translate_swift::translate(&func)),

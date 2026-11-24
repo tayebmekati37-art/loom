@@ -1,6 +1,24 @@
 # M5 Supported Subset (Python + C++)
 
-## M5.3 (this commit): IF control flow for Rust and Python
+## M5.4 (this commit): C++ target — literal DISPLAY + STOP RUN
+
+| Fixture | Constructs | Output |
+|---|---|---|
+| tests/cpp/hello | DISPLAY '<lit>' + STOP RUN | HELLO |
+| tests/cpp/two   | Two DISPLAY + STOP RUN     | FIRST VALUE / SECOND VAL |
+
+translate_cpp is a new backend (src/translate_cpp.rs). First version
+handles literal DISPLAY and STOP RUN, emitting C++17: an #include
+<iostream>, #include <string>, then void translated_func() with
+std::cout for each DISPLAY and return; for STOP RUN.
+
+Validated by compiling with g++ -std=c++17 and comparing runtime
+stdout to expected.txt. The CLI route -t cpp now emits this.
+
+Not yet covered: variables, arithmetic, IF/ELSE, PERFORM.
+Deferred to M5.5+.
+
+## M5.3 (previous): IF control flow for Rust and Python
 
 Both `translate_rust` and `translate_python` now emit valid conditionals.
 Operators `=` -> `==`, `<>` -> `!=`. Identifiers sanitized via
