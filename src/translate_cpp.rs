@@ -54,6 +54,19 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 }
             }
         }
+        Statement::Move { source, target } => {
+            let target_ident = cpp_ident(target);
+            let source_expr = match source {
+                Source::Literal(n) => format!("{}.0", n),
+                Source::LiteralString(s) => format!("{:?}", s),
+                Source::Variable(v) => cpp_ident(v),
+            };
+            writeln!(out, "{}{} = {};", pad, target_ident, source_expr).unwrap();
+        }
+        Statement::Add { target, value } => {
+            let target_ident = cpp_ident(target);
+            writeln!(out, "{}{} += {}.0;", pad, target_ident, value).unwrap();
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }

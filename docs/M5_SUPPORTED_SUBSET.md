@@ -1,6 +1,24 @@
 # M5 Supported Subset (Python + C++)
 
-## M5.4 (this commit): C++ target — literal DISPLAY + STOP RUN
+## M5.5 (this commit): C++ variables + arithmetic
+
+| Fixture | Constructs | Output |
+|---|---|---|
+| tests/cpp/vars  | PIC + MOVE 100 + DISPLAY var | 100 |
+| tests/cpp/arith | PIC + MOVE 10 + ADD 5 + DISPLAY var | 15 |
+
+translate_cpp now handles Statement::Move (Source::Literal,
+Source::LiteralString, or Source::Variable) and Statement::Add.
+Numeric literals emitted with .0 suffix (double). Identifiers
+sanitized via cpp_ident (hyphens to underscores).
+
+Test helper translate_cobol_to_cpp_with_vars uses
+parse_program_with_unsupported + translate_with_vars so PIC
+declarations become C++ local variables.
+
+Not yet covered: IF/ELSE, PERFORM. Deferred to M5.6+.
+
+## M5.4 (previous): C++ target — literal DISPLAY + STOP RUN
 
 | Fixture | Constructs | Output |
 |---|---|---|

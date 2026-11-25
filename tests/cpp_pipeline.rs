@@ -76,3 +76,39 @@ fn cpp_translate_emits_return_for_stop_run() {
     let cpp = translate_cobol_to_cpp("STOP RUN");
     assert!(cpp.contains("return;"), "got:\n{}", cpp);
 }
+
+fn translate_cobol_to_cpp_with_vars(source: &str) -> String {
+    let parsed = parser_cobol::parse_program_with_unsupported(source)
+        .expect("COBOL parse must succeed");
+    let function = Function {
+        name: "translated_func".to_string(),
+        body: parsed.statements,
+    };
+    translate_cpp::translate_with_vars(&function, &parsed.variables)
+}
+
+#[test]
+fn vars_cpp_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cpp/vars/program.cob", dir);
+    let exp_path = format!("{}/tests/cpp/vars/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected_raw = std::fs::read_to_string(&exp_path).expect("read expected.txt");
+    let expected = expected_raw.replace("\r\n", "\n").trim().to_string();
+    let cpp = translate_cobol_to_cpp_with_vars(&source);
+    let stdout = compile_and_run(&cpp);
+    assert_eq!(stdout, expected, "cpp vars fixture mismatch:\n{}\n", cpp);
+}
+
+#[test]
+fn arith_cpp_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cpp/arith/program.cob", dir);
+    let exp_path = format!("{}/tests/cpp/arith/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected_raw = std::fs::read_to_string(&exp_path).expect("read expected.txt");
+    let expected = expected_raw.replace("\r\n", "\n").trim().to_string();
+    let cpp = translate_cobol_to_cpp_with_vars(&source);
+    let stdout = compile_and_run(&cpp);
+    assert_eq!(stdout, expected, "cpp arith fixture mismatch:\n{}\n", cpp);
+}
