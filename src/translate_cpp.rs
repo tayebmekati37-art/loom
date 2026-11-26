@@ -67,8 +67,51 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = cpp_ident(target);
             writeln!(out, "{}{} += {}.0;", pad, target_ident, value).unwrap();
         }
+        Statement::If {
+            condition,
+            then_branch,
+            else_branch,
+        } => {
+            let lhs = cpp_operand(&condition.left);
+            let op = cpp_operator(&condition.operator);
+            let rhs = cpp_operand(&condition.right);
+            writeln!(out, "{}if ({} {} {}) {{", pad, lhs, op, rhs).unwrap();
+
+            for stmt in then_branch {
+                translate_statement(stmt, level + 1, out);
+            }
+
+            writeln!(out, "{}}}", pad).unwrap();
+
+            if let Some(else_branch) = else_branch {
+                writeln!(out, "{}else {{", pad).unwrap();
+
+                for stmt in else_branch {
+                    translate_statement(stmt, level + 1, out);
+                }
+
+                writeln!(out, "{}}}", pad).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }
+    }
+}
+
+
+fn cpp_operand(s: &str) -> String {
+    if s.parse::<i64>().is_ok() {
+        format!("{}.0", s)
+    } else {
+        cpp_ident(s)
+    }
+}
+
+fn cpp_operator(op: &str) -> &str {
+    match op {
+        "=" => "==",
+        "<>" => "!=",
+        _ => op,
     }
 }

@@ -1,6 +1,29 @@
 # M5 Supported Subset (Python + C++)
 
-## M5.5 (this commit): C++ variables + arithmetic
+## M5.6 (this commit): C++ IF control flow
+
+| Fixture | Constructs | Output |
+|---|---|---|
+| tests/cpp/if_equals | PIC + MOVE + IF X = 10 + DISPLAY | TEN |
+
+translate_cpp now emits C++ conditionals:
+    if (WS_COUNT == 10.0) {
+        std::cout << "TEN" << std::endl;
+    }
+
+Operators rewritten via cpp_operator (= to ==, <> to !=). Numeric
+operands gain .0 suffix via cpp_operand (all numeric PIC types
+map to double in C++). Identifiers sanitized via cpp_ident.
+ELSE branch supported in code but no fixture exercises it yet.
+
+This closes M5: all four source languages (COBOL, RPG, PL/I)
+and all three targets (Rust, Python, C++) support the same
+literal/vars/arith/IF subset, validated end-to-end.
+
+Not yet covered: PERFORM, string literals in conditions,
+operators <, >, <=, >=. Deferred to M6+.
+
+## M5.5 (previous): C++ variables + arithmetic
 
 | Fixture | Constructs | Output |
 |---|---|---|
