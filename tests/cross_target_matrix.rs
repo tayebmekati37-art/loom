@@ -117,3 +117,8 @@ fn if_equals_equivalent_across_targets() {
 fn comprehensive_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/comprehensive");
 }
+
+#[test]
+fn multi_stmt_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/multi_stmt");
+}
