@@ -5,6 +5,7 @@ pub struct Interpreter {
     vars: HashMap<String, i64>,
     functions: HashMap<String, Function>,
     paragraphs: HashMap<String, Vec<crate::ir::Statement>>,
+    output: Vec<String>,
 }
 
 impl Interpreter {
@@ -13,6 +14,7 @@ impl Interpreter {
             vars: HashMap::new(),
             functions: HashMap::new(),
             paragraphs: HashMap::new(),
+            output: Vec::new(),
         }
     }
 
@@ -74,6 +76,8 @@ impl Interpreter {
     }
 
     pub fn run(&mut self, func_name: &str, inputs: HashMap<String, i64>) -> HashMap<String, i64> {
+        self.output.clear();
+
         for (name, value) in inputs {
             self.vars.insert(name, value);
         }
@@ -84,6 +88,10 @@ impl Interpreter {
         }
 
         self.vars.clone()
+    }
+
+    pub fn output(&self) -> &[String] {
+        &self.output
     }
 
     fn execute_block(&mut self, statements: &[crate::ir::Statement]) {
@@ -183,15 +191,19 @@ impl Interpreter {
                 }
             }
 
-            crate::ir::Statement::Display { value, .. } => match value {
-                crate::ir::Literal::Int(i) => {
-                    println!("{}", i)
-                }
-
-                crate::ir::Literal::String(s) => {
-                    println!("{}", s)
-                }
-            },
+            crate::ir::Statement::Display { value, variable } => {
+                let s = if let Some(var_name) = variable {
+                    let val = *self.vars.get(var_name).unwrap_or(&0);
+                    val.to_string()
+                } else {
+                    match value {
+                        crate::ir::Literal::Int(i) => i.to_string(),
+                        crate::ir::Literal::String(s) => s.clone(),
+                    }
+                };
+                self.output.push(s.clone());
+                println!("{}", s);
+            }
 
             crate::ir::Statement::Compute { target, expr } => {
                 let value = self.evaluate_expression(expr);
