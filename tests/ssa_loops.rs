@@ -478,3 +478,132 @@ fn v442_repeated_statement_kinds_keep_loop_phi_edges_correct() {
         "Expected preheader and loop-backedge incoming values. Phi: {phi_variable}, incoming: {incoming:#?}"
     );
 }
+
+
+#[test]
+fn ssa_sequential_moves_rename() {
+    let mut program = Program {
+        variables: Vec::new(),
+        paragraphs: Vec::new(),
+        statements: vec![
+            Statement::Move {
+                source: loom::ir::Source::Literal(1),
+                target: "X".to_string(),
+            },
+            Statement::Move {
+                source: loom::ir::Source::Literal(2),
+                target: "X".to_string(),
+            },
+            Statement::Move {
+                source: loom::ir::Source::Literal(3),
+                target: "X".to_string(),
+            },
+        ],
+    };
+
+    convert_to_ssa(&mut program);
+    let debug = format!("{:#?}", program);
+
+    assert!(debug.contains("X_0"), "expected X_0 in output:\n{}", debug);
+    assert!(debug.contains("X_1"), "expected X_1 in output:\n{}", debug);
+    assert!(debug.contains("X_2"), "expected X_2 in output:\n{}", debug);
+    assert!(
+        !debug.contains("target: \"X\""),
+        "unrenamed X target still present:\n{}", debug
+    );
+}
+
+#[test]
+fn ssa_add_accumulates_versions() {
+    let mut program = Program {
+        variables: Vec::new(),
+        paragraphs: Vec::new(),
+        statements: vec![
+            Statement::Move {
+                source: loom::ir::Source::Literal(0),
+                target: "X".to_string(),
+            },
+            Statement::Add {
+                target: "X".to_string(),
+                value: 1,
+            },
+            Statement::Add {
+                target: "X".to_string(),
+                value: 2,
+            },
+        ],
+    };
+
+    convert_to_ssa(&mut program);
+    let debug = format!("{:#?}", program);
+
+    assert!(debug.contains("X_0"), "expected X_0:\n{}", debug);
+    assert!(debug.contains("X_1"), "expected X_1:\n{}", debug);
+    assert!(debug.contains("X_2"), "expected X_2:\n{}", debug);
+}
+
+#[test]
+fn ssa_loop_phi_incoming_matches_preds() {
+    let mut program = Program {
+        variables: Vec::new(),
+        paragraphs: Vec::new(),
+        statements: vec![
+            Statement::Move {
+                source: loom::ir::Source::Literal(0),
+                target: "X".to_string(),
+            },
+            Statement::For {
+                variable: "I".to_string(),
+                start: Expression::Literal(Literal::Int(0)),
+                step: Expression::Literal(Literal::Int(1)),
+                until: Condition {
+                    left: "I".to_string(),
+                    operator: ">=".to_string(),
+                    right: "10".to_string(),
+                },
+                body: vec![Statement::Move {
+                    source: loom::ir::Source::Variable("X".to_string()),
+                    target: "X".to_string(),
+                }],
+            },
+        ],
+    };
+
+    convert_to_ssa(&mut program);
+
+    let phi = program
+        .statements
+        .iter()
+        .find_map(|stmt| match stmt {
+            Statement::Phi { variable, incoming } if variable.starts_with("X_") => {
+                Some((variable.clone(), incoming.clone()))
+            }
+            _ => None,
+        })
+        .expect("Expected a loop-header Phi for X");
+
+    let (var, incoming) = phi;
+
+    assert!(
+        var.starts_with("X_"),
+        "loop Phi variable must be versioned: {}", var
+    );
+    assert_eq!(
+        incoming.len(),
+        2,
+        "loop-header Phi should have exactly 2 incoming (preheader + back-edge); got {:?}",
+        incoming
+    );
+
+    let mut seen_preds = std::collections::HashSet::new();
+    for (pred, value) in &incoming {
+        assert!(
+            seen_preds.insert(*pred),
+            "duplicate predecessor block {} in Phi", pred
+        );
+        assert!(
+            value.starts_with("X_"),
+            "Phi incoming value not versioned: {}", value
+        );
+    }
+}

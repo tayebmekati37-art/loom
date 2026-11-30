@@ -1167,10 +1167,16 @@ fn validate_ssa_structure(program: &Program, cfg: &ControlFlowGraph) {
     ) -> HashMap<usize, usize> {
         let mut map = HashMap::new();
         let mut cfg_block = 0usize;
+        let mut pending_seq = false;
 
         for (program_index, statement) in statements.iter().enumerate() {
             match statement {
                 Statement::Phi { .. } => {
+                    if pending_seq {
+                        cfg_block += 1;
+                        pending_seq = false;
+                    }
+
                     assert!(
                         cfg_block < cfg.blocks.len(),
                         "SSA Phi could not be mapped to a CFG block: program index {}",
@@ -1185,6 +1191,11 @@ fn validate_ssa_structure(program: &Program, cfg: &ControlFlowGraph) {
                     else_branch,
                     ..
                 } => {
+                    if pending_seq {
+                        cfg_block += 1;
+                        pending_seq = false;
+                    }
+
                     // Current block is the IF control block.
                     assert!(
                         cfg_block < cfg.blocks.len(),
@@ -1228,6 +1239,11 @@ fn validate_ssa_structure(program: &Program, cfg: &ControlFlowGraph) {
                 }
 
                 Statement::For { .. } => {
+                    if pending_seq {
+                        cfg_block += 1;
+                        pending_seq = false;
+                    }
+
                     // Phi before FOR belongs to the loop header.
                     assert!(
                         cfg_block < cfg.blocks.len(),
@@ -1239,12 +1255,11 @@ fn validate_ssa_structure(program: &Program, cfg: &ControlFlowGraph) {
                 }
 
                 _ => {
-                    assert!(
-                        cfg_block < cfg.blocks.len(),
-                        "SSA statement could not be mapped to a CFG block"
-                    );
-
-                    cfg_block += 1;
+                    // Sequential statement. Grouped with adjacent sequential
+                    // statements by split_into_blocks(), so it does NOT advance
+                    // the block counter by itself. The next control statement
+                    // (Phi / If / For) flushes pending_seq exactly once.
+                    pending_seq = true;
                 }
             }
         }
