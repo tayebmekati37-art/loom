@@ -1,4 +1,4 @@
-use crate::ir::*;
+﻿use crate::ir::*;
 use std::fmt::Write;
 
 pub fn translate_program(program: &Program) -> String {
@@ -45,7 +45,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let source_expr = match source {
                 Source::Literal(n) => format!("{}.0", n),
                 Source::LiteralString(s) => format!("{:?}.to_string()", s),
-                Source::Variable(v) => rust_ident(v),
+                Source::Variable(v) => format!("{}.clone()", rust_ident(v)),
             };
             writeln!(out, "{}{} = {};", pad, target_ident, source_expr).unwrap();
         }

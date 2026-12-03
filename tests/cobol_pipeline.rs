@@ -1,4 +1,4 @@
-// M3.1 — end-to-end COBOL -> Rust pipeline tests.
+﻿// M3.1 â€” end-to-end COBOL -> Rust pipeline tests.
 //
 // These tests are the project's first proof that a COBOL source file
 // flows all the way through:
@@ -162,4 +162,16 @@ fn if_equals_cobol_fixture_translates_and_runs() {
     let rust = translate_cobol_to_rust(&source);
     let stdout = compile_and_run(&rust);
     assert_eq!(stdout, expected, "if_equals fixture mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn string_move_cobol_fixture_translates_and_runs() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/string_move/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/string_move/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read program.cob");
+    let expected = std::fs::read_to_string(&exp_path).expect("read expected.txt").trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "string_move fixture mismatch:\n{}\n", rust);
 }
