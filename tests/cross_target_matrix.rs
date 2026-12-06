@@ -127,3 +127,8 @@ fn multi_stmt_equivalent_across_targets() {
 fn string_move_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/string_move");
 }
+
+#[test]
+fn payroll_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/payroll");
+}
