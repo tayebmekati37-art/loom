@@ -28,6 +28,8 @@ mod translate_swift;
 mod translate_typescript;
 mod translate_zig;
 mod types;
+mod windows_model;
+mod windows_safety;
 
 use clap::{Parser as ClapParser, Subcommand};
 use rand::Rng;
@@ -63,6 +65,12 @@ enum Commands {
         record: bool,
         #[arg(short = 'c', long)]
         test_file: Option<String>,
+    },
+    AnalyzeWindows {
+        #[arg(short = 'f', long)]
+        input: String,
+        #[arg(short = 'l', long, default_value = "cobol")]
+        lang: String,
     },
     Migrate {
         #[arg(short = 'l', long)]
@@ -240,6 +248,23 @@ fn main() -> anyhow::Result<()> {
             }
         }
 
+        Commands::AnalyzeWindows { input, lang } => {
+            let parsed = parse_legacy(&input, &lang)?;
+            let program = ir::Program {
+                variables: parsed.variables,
+                paragraphs: Vec::new(),
+                statements: parsed.statements,
+            };
+            let findings = windows_safety::analyze(&program);
+            if findings.is_empty() {
+                println!("No findings.");
+            } else {
+                println!("{} finding(s):", findings.len());
+                for f in findings {
+                    println!("[{:?}] {:?}: {}", f.severity, f.api, f.message);
+                }
+            }
+        }
         Commands::Migrate {
             legacy_file,
             modern_file,
