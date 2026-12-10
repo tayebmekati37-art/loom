@@ -2,6 +2,7 @@
 pub mod dataflow;
 pub mod windows_model;
 pub mod windows_safety;
+pub mod safe_abstraction;
 pub mod data_division;
 pub mod interpreter;
 pub mod ir;
