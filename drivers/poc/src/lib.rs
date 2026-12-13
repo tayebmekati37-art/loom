@@ -1,7 +1,7 @@
 #![no_std]
 #![allow(non_snake_case)]
 
-use wdk_sys::*;
+use wdk::sys::*;
 
 #[link_section = "INIT"]
 #[no_mangle]

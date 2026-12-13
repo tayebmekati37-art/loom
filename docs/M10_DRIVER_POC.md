@@ -1,7 +1,7 @@
 # M10: Tiny Rust Windows Driver POC
 
 ## Status: 
-SCAFFOLDED (build blocked — see limitations)
+SCAFFOLDED (build blocked â€” see limitations)
 
 ## What this milestone delivers
 
@@ -65,14 +65,49 @@ System.Object[]
 
 - "The declared proof of concept builds in the verified environment"
   - 
-PARTIAL — scaffold + build attempt documented; build blocked by toolchain version alignment.
+PARTIAL â€” scaffold + build attempt documented; build blocked by toolchain version alignment.
 
 - "and its limitations are documented."
-  - MET — 4 limitations listed above.
+  - MET â€” 4 limitations listed above.
 
 ## Next milestone
 
-M11 (C/C++ → Rust driver prototype) depends on M10 having a working
+M11 (C/C++ â†’ Rust driver prototype) depends on M10 having a working
 Rust driver target. If M10 build remains blocked on this host, M11
 should be deferred until a matching WDK/eWDK + windows-drivers-rs
 combination is verified.
+
+## M10b: Build retry (still blocked)
+
+Removed the duplicate wdk-sys dependency, deleted Cargo.lock, ran cargo update + cargo make build. Still failed.
+
+**Exact error:**
+
+```n   Compiling clap_derive v4.6.9
+   Compiling thiserror-impl v2.0.21
+   Compiling windows-core v0.58.0
+   Compiling tracing v0.1.44
+   Compiling windows v0.58.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling clap v4.6.10
+   Compiling clap-cargo v0.14.1
+   Compiling cargo-platform v0.1.9
+   Compiling wdk-macros v0.4.0
+   Compiling cargo_metadata v0.19.2
+   Compiling cargo_metadata v0.18.1
+   Compiling loom-poc-driver v0.1.0 (C:\dev\loom\drivers\poc)
+   Compiling wdk-sys v0.4.0
+   Compiling wdk v0.3.1
+error[E0425]: cannot find function `configure_cargo_for_wdf_sys_build` in crate `wdk_build`
+ --> build.rs:2:16
+  |
+2 |     wdk_build::configure_cargo_for_wdf_sys_build()
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `wdk_build`
+System.Management.Automation.RemoteException
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `loom-poc-driver` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+Error while executing command, exit code: 101
+```
+
+Toolchain gap documented. See handoff section 4 hard-stop rule #8 ("A required test or validation command cannot run."). M10 partial delivery: scaffold + honest blocker record. M11 remains blocked.

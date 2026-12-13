@@ -8,7 +8,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wdk = "0.3"
-wdk-sys = "0.2"
 
 [build-dependencies]
 wdk-build = "0.3"
