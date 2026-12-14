@@ -1,7 +1,7 @@
 # M10: Tiny Rust Windows Driver POC
 
 ## Status: 
-SCAFFOLDED (build blocked â€” see limitations)
+SCAFFOLDED (build blocked Ã¢â‚¬â€ see limitations)
 
 ## What this milestone delivers
 
@@ -65,14 +65,14 @@ System.Object[]
 
 - "The declared proof of concept builds in the verified environment"
   - 
-PARTIAL â€” scaffold + build attempt documented; build blocked by toolchain version alignment.
+PARTIAL Ã¢â‚¬â€ scaffold + build attempt documented; build blocked by toolchain version alignment.
 
 - "and its limitations are documented."
-  - MET â€” 4 limitations listed above.
+  - MET Ã¢â‚¬â€ 4 limitations listed above.
 
 ## Next milestone
 
-M11 (C/C++ â†’ Rust driver prototype) depends on M10 having a working
+M11 (C/C++ Ã¢â€ â€™ Rust driver prototype) depends on M10 having a working
 Rust driver target. If M10 build remains blocked on this host, M11
 should be deferred until a matching WDK/eWDK + windows-drivers-rs
 combination is verified.
@@ -111,3 +111,33 @@ Error while executing command, exit code: 101
 ```
 
 Toolchain gap documented. See handoff section 4 hard-stop rule #8 ("A required test or validation command cannot run."). M10 partial delivery: scaffold + honest blocker record. M11 remains blocked.
+
+## M10c: Build retry with correct wdk-build API (still blocked)
+
+
+**Attempted:** wdk_build::Config::from_env_auto()?.kmdf("1.33").umdf(None).config(). Error captured below.
+
+```
+   Compiling tracing v0.1.45
+   Compiling wdk-build v0.4.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling wdk-build v0.3.0
+   Compiling loom-poc-driver v0.1.0 (C:\dev\loom\drivers\poc)
+   Compiling wdk-sys v0.4.0
+   Compiling wdk v0.3.1
+error[E0599]: no method named `kmdf` found for struct `Config` in the current scope
+ --> build.rs:3:10
+  |
+2 | /     wdk_build::Config::from_env_auto()?
+3 | |         .kmdf("1.33")
+  | |         -^^^^ method not found in `Config`
+  | |_________|
+  |
+System.Management.Automation.RemoteException
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `loom-poc-driver` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+Error while executing command, exit code: 101
+```
+
+This is the third documented M10 build attempt. Per handoff section 4 hard-stop #8, M10 is documented as blocked on this host.

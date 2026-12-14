@@ -1,4 +1,7 @@
 fn main() -> Result<(), wdk_build::ConfigError> {
-    wdk_build::configure_cargo_for_wdf_sys_build()
+    wdk_build::Config::from_env_auto()?
+        .kmdf("1.33")
+        .umdf(None)
+        .config()
 }
 
