@@ -1,4 +1,4 @@
-# M15 — Upstream Contribution
+# M15 â€” Upstream Contribution
 
 Target: https://github.com/microsoft/windows-drivers-rs
 Type: issue (documentation)
@@ -16,12 +16,12 @@ Correct usage:
 Only depend on `wdk`; it re-exports `wdk::sys::*`.
 
 ## Prepared artifacts
-- `docs/M15_issue_windows_drivers_rs.md` — the issue body
-- `docs/M10_DRIVER_POC.md` — M10/M10b/M10c traces
+- `docs/M15_issue_windows_drivers_rs.md` â€” the issue body
+- `docs/M10_DRIVER_POC.md` â€” M10/M10b/M10c traces
 
 ## Submission status: 
-SUBMISSION_ERROR
-URL: (not submitted)
+SUBMITTED
+URL: https://github.com/microsoft/windows-drivers-rs/issues/779
 
 ## If manual submission is needed
 1. `gh auth login` (once)
