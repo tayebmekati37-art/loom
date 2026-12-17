@@ -18,10 +18,10 @@ Final state at M15 completion.
 - M15 (upstream contribution)
 
 ## Partial
-- M10 (driver POC scaffold; build blocked on toolchain API alignment — docs/M10_DRIVER_POC.md)
+- M10 (driver POC scaffold; build blocked on toolchain API alignment â€” docs/M10_DRIVER_POC.md)
 
 ## Deferred
-- M11 (C/C++ -> Rust driver — depends on working M10 build)
+- M11 (C/C++ -> Rust driver â€” depends on working M10 build)
 
 ## Targets: Rust (primary), Python, C++
 ## Sources: COBOL, RPG, PL/I
@@ -41,5 +41,13 @@ Final state at M15 completion.
 - Kernel-mode driver work (M11, blocked on M10)
 - COBOL COMPUTE / EXEC SQL / COPY / REDEFINES / EVALUATE / GO TO / file I/O unsupported
 - No COBOL interpreter for differential testing
-- No formal safety proof — M12/M13 are structural analyzers, not verifiers
+- No formal safety proof â€” M12/M13 are structural analyzers, not verifiers
 
+## Public-repo rule (added M15.2)
+
+**Never create issues, PRs, or comments on any public repository.**
+- Upstream "submissions" stay local artifacts under docs/ unless a private
+  channel is explicitly chosen.
+- Any script that calls `gh issue create` / `gh pr create` must target
+  only private repos and must require an interactive confirmation step.
+- M15.2 retracted issue #779 from microsoft/windows-drivers-rs after it was filed publicly in error.

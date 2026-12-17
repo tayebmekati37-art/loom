@@ -1,4 +1,4 @@
-# M15 â€” Upstream Contribution
+# M15 Ã¢â‚¬â€ Upstream Contribution
 
 Target: https://github.com/microsoft/windows-drivers-rs
 Type: issue (documentation)
@@ -16,12 +16,12 @@ Correct usage:
 Only depend on `wdk`; it re-exports `wdk::sys::*`.
 
 ## Prepared artifacts
-- `docs/M15_issue_windows_drivers_rs.md` â€” the issue body
-- `docs/M10_DRIVER_POC.md` â€” M10/M10b/M10c traces
+- `docs/M15_issue_windows_drivers_rs.md` Ã¢â‚¬â€ the issue body
+- `docs/M10_DRIVER_POC.md` Ã¢â‚¬â€ M10/M10b/M10c traces
 
 ## Submission status: 
-SUBMITTED
-URL: https://github.com/microsoft/windows-drivers-rs/issues/779
+RETRACTED
+URL: (retracted -- public issue closed)
 
 ## If manual submission is needed
 1. `gh auth login` (once)
@@ -33,3 +33,11 @@ URL: https://github.com/microsoft/windows-drivers-rs/issues/779
 - **Issue, not PR.** A code patch would need the exact current README/docs content; without inspecting upstream, an issue is the safer form.
 - **Single attempt.** If the target repo rejects the contribution, that is outside Loom's control.
 
+## Retraction (M15.2)
+
+Issue #779 was filed on microsoft/windows-drivers-rs -- a public repository -- without explicit confirmation.
+Per project rule (never create issues/PRs/comments on public repos), the issue has been closed.
+Status: RETRACTED.
+
+Root cause: the M15 script called `gh issue create` against a public repo with no confirmation gate.
+Rule recorded in PROJECT_STATUS.md.
