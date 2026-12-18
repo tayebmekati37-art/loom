@@ -1,7 +1,7 @@
 # M10: Tiny Rust Windows Driver POC
 
 ## Status: 
-SCAFFOLDED (build blocked Ã¢â‚¬â€ see limitations)
+SCAFFOLDED (build blocked ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â see limitations)
 
 ## What this milestone delivers
 
@@ -65,14 +65,14 @@ System.Object[]
 
 - "The declared proof of concept builds in the verified environment"
   - 
-PARTIAL Ã¢â‚¬â€ scaffold + build attempt documented; build blocked by toolchain version alignment.
+PARTIAL ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â scaffold + build attempt documented; build blocked by toolchain version alignment.
 
 - "and its limitations are documented."
-  - MET Ã¢â‚¬â€ 4 limitations listed above.
+  - MET ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 4 limitations listed above.
 
 ## Next milestone
 
-M11 (C/C++ Ã¢â€ â€™ Rust driver prototype) depends on M10 having a working
+M11 (C/C++ ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Rust driver prototype) depends on M10 having a working
 Rust driver target. If M10 build remains blocked on this host, M11
 should be deferred until a matching WDK/eWDK + windows-drivers-rs
 combination is verified.
@@ -141,3 +141,28 @@ Error while executing command, exit code: 101
 ```
 
 This is the third documented M10 build attempt. Per handoff section 4 hard-stop #8, M10 is documented as blocked on this host.
+
+## M10d — Build fixed (2026-12-18)
+
+Root causes of the M10/M10b/M10c block (all fixed):
+
+1. `build.rs` called a nonexistent API (`Config::kmdf(...).umdf(...).config()`).
+   For wdk-build 0.3.x the correct call is
+   `wdk_build::Config::from_env_auto()?.configure_binary_build()`; the driver
+   model is read from `[package.metadata.wdk.driver-model]`, not build.rs.
+2. `Cargo.toml` used `kmdf-version-minor`; the valid field is
+   `target-kmdf-version-minor`.
+3. `lib.rs` imported `wdk::sys`, which wdk 0.3.x does not re-export. Replaced
+   with `wdk-sys = "0.4"` (the version wdk 0.3.1 depends on) and added
+   `wdk-panic = "0.3"` for the no_std panic handler.
+
+Also added:
+- `[workspace]` in drivers/poc/Cargo.toml (standalone workspace root)
+- `drivers/poc/.cargo/config.toml` with `-C target-feature=+crt-static`
+  (required by `configure_binary_build()`)
+- Build run with `LIBCLANG_PATH=C:\Program Files\LLVM\bin` for bindgen
+
+Result: `cargo build --manifest-path drivers/poc/Cargo.toml` exits 0.
+Artifact: `target/debug/loom_poc_driver.dll` (PE; copied to `.sys` for clarity;
+cargo-make packaging performs this rename). M11 (load/run) remains the next
+milestone.
