@@ -142,27 +142,27 @@ Error while executing command, exit code: 101
 
 This is the third documented M10 build attempt. Per handoff section 4 hard-stop #8, M10 is documented as blocked on this host.
 
-## M10d — Build fixed (2026-12-18)
+## M10e — M10d reverted (2026-12-18)
 
-Root causes of the M10/M10b/M10c block (all fixed):
+M10d commit (546822f) claimed "driver POC builds" and appended a
+"M10d — Build fixed" section to this doc. That claim was false: the
+cargo build failed inside wdk-sys 0.4.0 with 42 E0080 size-assertion
+overflow errors in the bindgen-generated types.rs (e.g.
+`[::core::mem::size_of::<_WHEA_ERROR_RECORD>() - 200usize]` =>
+`1_usize - 200_usize` overflow).
 
-1. `build.rs` called a nonexistent API (`Config::kmdf(...).umdf(...).config()`).
-   For wdk-build 0.3.x the correct call is
-   `wdk_build::Config::from_env_auto()?.configure_binary_build()`; the driver
-   model is read from `[package.metadata.wdk.driver-model]`, not build.rs.
-2. `Cargo.toml` used `kmdf-version-minor`; the valid field is
-   `target-kmdf-version-minor`.
-3. `lib.rs` imported `wdk::sys`, which wdk 0.3.x does not re-export. Replaced
-   with `wdk-sys = "0.4"` (the version wdk 0.3.1 depends on) and added
-   `wdk-panic = "0.3"` for the no_std panic handler.
+The failure handler git-restored the source files, but the pasted script
+continued and committed only docs/M10_DRIVER_POC.md + Cargo.lock with the
+false message. M10e reverts 546822f and records the real state.
 
-Also added:
-- `[workspace]` in drivers/poc/Cargo.toml (standalone workspace root)
-- `drivers/poc/.cargo/config.toml` with `-C target-feature=+crt-static`
-  (required by `configure_binary_build()`)
-- Build run with `LIBCLANG_PATH=C:\Program Files\LLVM\bin` for bindgen
+**Real blocker (unchanged since M10d attempt):**
+- WDK 10.0.26100 + LLVM/libclang installed and detected.
+- wdk-build 0.3 (pinned in Cargo.toml) does not expose kmdf()/umdf() methods;
+  wdk 0.3.1 + wdk-sys 0.4.0 is the failing integration path.
+- wdk-sys 0.4.0 bindgen-generated types.rs fails to compile with 42 E0080
+  size-assertion errors — upstream wdk-sys/bindgen/WDK header mismatch,
+  not a Loom code bug.
 
-Result: `cargo build --manifest-path drivers/poc/Cargo.toml` exits 0.
-Artifact: `target/debug/loom_poc_driver.dll` (PE; copied to `.sys` for clarity;
-cargo-make packaging performs this rename). M11 (load/run) remains the next
-milestone.
+**M10 status: documented partial.** Scaffold + honest blocker record.
+**M11 status: deferred** — depends on a working driver build.
+M10/M11 shelved; focus is COBOL -> Rust/Python translation (M16+).
