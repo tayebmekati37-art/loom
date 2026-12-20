@@ -1,4 +1,4 @@
-﻿// M6.2 â€” cross-target equivalence matrix.
+// M6.2 â€” cross-target equivalence matrix.
 //
 // For each fixture, this proves three things simultaneously:
 //   1. Rust output   == expected.txt
@@ -131,4 +131,14 @@ fn string_move_equivalent_across_targets() {
 #[test]
 fn payroll_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/payroll");
+}
+
+#[test]
+fn compute_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/compute");
+}
+
+#[test]
+fn arith_verbs_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/arith_verbs");
 }

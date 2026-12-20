@@ -106,6 +106,27 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 }
             }
         }
+        Statement::Perform { body, .. } => {
+            for stmt in body {
+                translate_statement(stmt, level, out);
+            }
+        }
+        Statement::Compute { target, expr } => {
+            let target_ident = python_ident(target);
+            writeln!(out, "{}{} = {}", pad, target_ident, py_expr(expr)).unwrap();
+        }
+        Statement::Subtract { value, target } => {
+            let target_ident = python_ident(target);
+            writeln!(out, "{}{} -= {}", pad, target_ident, py_operand(value)).unwrap();
+        }
+        Statement::Multiply { value, target } => {
+            let target_ident = python_ident(target);
+            writeln!(out, "{}{} *= {}", pad, target_ident, py_operand(value)).unwrap();
+        }
+        Statement::Divide { value, target } => {
+            let target_ident = python_ident(target);
+            writeln!(out, "{}{} /= {}", pad, target_ident, py_operand(value)).unwrap();
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }
@@ -126,5 +147,16 @@ fn py_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn py_expr(expr: &Expression) -> String {
+    match expr {
+        Expression::Literal(Literal::Int(n)) => format!("{}", n),
+        Expression::Literal(Literal::String(s)) => format!("{:?}", s),
+        Expression::Variable(v) => python_ident(v),
+        Expression::Binary { left, operator, right } => {
+            format!("({} {} {})", py_expr(left), operator, py_expr(right))
+        }
     }
 }

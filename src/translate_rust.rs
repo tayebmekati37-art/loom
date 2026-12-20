@@ -1,4 +1,4 @@
-﻿use crate::ir::*;
+use crate::ir::*;
 use std::fmt::Write;
 
 pub fn translate_program(program: &Program) -> String {
@@ -55,7 +55,20 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
         }
 
         Statement::Compute { target, expr } => {
-            writeln!(out, "{}// COMPUTE {} = {:?}", pad, target, expr).unwrap();
+            let target_ident = rust_ident(target);
+            writeln!(out, "{}{} = {};", pad, target_ident, rust_expr(expr)).unwrap();
+        }
+        Statement::Subtract { value, target } => {
+            let target_ident = rust_ident(target);
+            writeln!(out, "{}{} -= {};", pad, target_ident, rust_operand(value)).unwrap();
+        }
+        Statement::Multiply { value, target } => {
+            let target_ident = rust_ident(target);
+            writeln!(out, "{}{} *= {};", pad, target_ident, rust_operand(value)).unwrap();
+        }
+        Statement::Divide { value, target } => {
+            let target_ident = rust_ident(target);
+            writeln!(out, "{}{} /= {};", pad, target_ident, rust_operand(value)).unwrap();
         }
 
         Statement::If {
@@ -175,5 +188,16 @@ fn rust_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn rust_expr(expr: &Expression) -> String {
+    match expr {
+        Expression::Literal(Literal::Int(n)) => format!("{}.0", n),
+        Expression::Literal(Literal::String(s)) => format!("{:?}.to_string()", s),
+        Expression::Variable(v) => rust_ident(v),
+        Expression::Binary { left, operator, right } => {
+            format!("({} {} {})", rust_expr(left), operator, rust_expr(right))
+        }
     }
 }

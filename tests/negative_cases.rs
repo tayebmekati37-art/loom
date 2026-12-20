@@ -20,21 +20,21 @@ fn unknown_statement_bails() {
 }
 
 #[test]
-fn subtract_bails() {
+fn subtract_parses() {
     let r = parser_cobol::parse_program_with_unsupported("SUBTRACT 1 FROM X");
-    assert!(r.is_err(), "SUBTRACT not implemented; parser must Err");
+    assert!(r.is_ok(), "SUBTRACT should now parse (M16)");
 }
 
 #[test]
-fn multiply_bails() {
+fn multiply_parses() {
     let r = parser_cobol::parse_program_with_unsupported("MULTIPLY 3 BY X");
-    assert!(r.is_err(), "MULTIPLY not supported; parser must Err");
+    assert!(r.is_ok(), "MULTIPLY should now parse (M16)");
 }
 
 #[test]
-fn divide_bails() {
+fn divide_parses() {
     let r = parser_cobol::parse_program_with_unsupported("DIVIDE 2 INTO X");
-    assert!(r.is_err(), "DIVIDE not supported; parser must Err");
+    assert!(r.is_ok(), "DIVIDE should now parse (M16)");
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn exec_sql_parses_but_translator_emits_unsupported_comment() {
 }
 
 #[test]
-fn compute_parses_but_translator_emits_comment() {
+fn compute_parses_and_translates_to_assignment() {
     let src = "COMPUTE X = 1 + 2";
     let parsed = parser_cobol::parse_program_with_unsupported(src)
         .expect("COMPUTE is parsed as Statement::Compute");
@@ -64,8 +64,8 @@ fn compute_parses_but_translator_emits_comment() {
     };
     let rust = translate_rust::translate(&f);
     assert!(
-        rust.contains("// COMPUTE"),
-        "COMPUTE should translate to a comment; got:\n{}", rust
+        rust.contains("X = (1.0 + 2.0);"),
+        "COMPUTE should translate to assignment; got:\n{}", rust
     );
 }
 

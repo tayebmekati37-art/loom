@@ -1,4 +1,4 @@
-﻿// M3.1 â€” end-to-end COBOL -> Rust pipeline tests.
+// M3.1 â€” end-to-end COBOL -> Rust pipeline tests.
 //
 // These tests are the project's first proof that a COBOL source file
 // flows all the way through:
@@ -14,6 +14,7 @@
 
 use loom::ir::Function;
 use loom::parser_cobol;
+use loom::translate_python;
 use loom::translate_rust;
 use std::process::Command;
 
@@ -186,4 +187,87 @@ fn payroll_cobol_fixture_translates_and_runs() {
     let rust = translate_cobol_to_rust(&source);
     let stdout = compile_and_run(&rust);
     assert_eq!(stdout, expected, "payroll fixture mismatch:\n{}\n", rust);
+}
+
+
+// --- M16: COBOL arithmetic (COMPUTE + ADD/SUBTRACT/MULTIPLY/DIVIDE) ---
+
+fn translate_cobol_to_python(source: &str) -> String {
+    let parsed = parser_cobol::parse_program_with_unsupported(source)
+        .expect("COBOL parse must succeed");
+    let function = Function {
+        name: "translated_func".to_string(),
+        body: parsed.statements,
+    };
+    translate_python::translate_with_vars(&function, &parsed.variables)
+}
+
+fn run_python(python_code: &str) -> String {
+    let full = format!("{}\n\ntranslated_func()\n", python_code);
+    let tmp = tempfile::tempdir().expect("create tempdir");
+    let src_path = tmp.path().join("program.py");
+    std::fs::write(&src_path, &full).expect("write generated source");
+    let output = Command::new("python")
+        .arg(&src_path)
+        .output()
+        .expect("python must be available");
+    assert!(
+        output.status.success(),
+        "python failed:\n{}\nstderr:\n{}",
+        full,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).trim().to_string()
+}
+
+#[test]
+fn compute_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/compute/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/compute/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read compute/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read compute/expected.txt").trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "compute Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn compute_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/compute/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/compute/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read compute/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read compute/expected.txt").trim().to_string();
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "compute Python mismatch:\n{}\n", py);
+}
+
+#[test]
+fn arith_verbs_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/arith_verbs/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/arith_verbs/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read arith_verbs/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read arith_verbs/expected.txt").trim().to_string();
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "arith_verbs Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn arith_verbs_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/arith_verbs/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/arith_verbs/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read arith_verbs/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read arith_verbs/expected.txt").trim().to_string();
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "arith_verbs Python mismatch:\n{}\n", py);
 }

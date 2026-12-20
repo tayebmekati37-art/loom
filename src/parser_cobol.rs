@@ -287,6 +287,27 @@ fn parse_statement(
                 target: parts[3].to_string(),
             })
         }
+        "subtract" => {
+            if parts.len() < 4 { anyhow::bail!("Invalid SUBTRACT"); }
+            Ok(Statement::Subtract {
+                value: parts[1].to_string(),
+                target: parts[3].to_string(),
+            })
+        }
+        "multiply" => {
+            if parts.len() < 4 { anyhow::bail!("Invalid MULTIPLY"); }
+            Ok(Statement::Multiply {
+                value: parts[1].to_string(),
+                target: parts[3].to_string(),
+            })
+        }
+        "divide" => {
+            if parts.len() < 4 { anyhow::bail!("Invalid DIVIDE"); }
+            Ok(Statement::Divide {
+                value: parts[1].to_string(),
+                target: parts[3].to_string(),
+            })
+        }
         "copy" => {
             if parts.len() < 2 { anyhow::bail!("Invalid COPY"); }
             let mut replacing = Vec::new();

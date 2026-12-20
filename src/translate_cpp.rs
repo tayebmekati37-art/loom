@@ -93,6 +93,27 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}}}", pad).unwrap();
             }
         }
+        Statement::Perform { body, .. } => {
+            for stmt in body {
+                translate_statement(stmt, level, out);
+            }
+        }
+        Statement::Compute { target, expr } => {
+            let target_ident = cpp_ident(target);
+            writeln!(out, "{}{} = {};", pad, target_ident, cpp_expr(expr)).unwrap();
+        }
+        Statement::Subtract { value, target } => {
+            let target_ident = cpp_ident(target);
+            writeln!(out, "{}{} -= {};", pad, target_ident, cpp_operand(value)).unwrap();
+        }
+        Statement::Multiply { value, target } => {
+            let target_ident = cpp_ident(target);
+            writeln!(out, "{}{} *= {};", pad, target_ident, cpp_operand(value)).unwrap();
+        }
+        Statement::Divide { value, target } => {
+            let target_ident = cpp_ident(target);
+            writeln!(out, "{}{} /= {};", pad, target_ident, cpp_operand(value)).unwrap();
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }
@@ -113,5 +134,16 @@ fn cpp_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn cpp_expr(expr: &Expression) -> String {
+    match expr {
+        Expression::Literal(Literal::Int(n)) => format!("{}.0", n),
+        Expression::Literal(Literal::String(s)) => format!("{:?}", s),
+        Expression::Variable(v) => cpp_ident(v),
+        Expression::Binary { left, operator, right } => {
+            format!("({} {} {})", cpp_expr(left), operator, cpp_expr(right))
+        }
     }
 }
