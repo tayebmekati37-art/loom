@@ -386,31 +386,79 @@ fn parse_statement(
     }
 }
 fn parse_expression(tokens: &[&str]) -> Expression {
-    if tokens.len() == 1 {
-        let token = tokens[0];
+    let expanded = expand_parens(tokens);
+    let refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
+    let (expr, _) = parse_add_sub(&refs, 0);
+    expr
+}
 
-        if let Ok(num) = token.parse::<i64>() {
-            return Expression::Literal(Literal::Int(num));
+fn expand_parens(tokens: &[&str]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for t in tokens {
+        let mut s = t.to_string();
+        while s.starts_with('(') {
+            out.push("(".to_string());
+            s = s[1..].to_string();
         }
-
-        return Expression::Variable(token.to_string());
+        let mut trailing: usize = 0;
+        while s.ends_with(')') {
+            s = s[..s.len() - 1].to_string();
+            trailing += 1;
+        }
+        if !s.is_empty() {
+            out.push(s);
+        }
+        for _ in 0..trailing {
+            out.push(")".to_string());
+        }
     }
+    out
+}
 
-    if tokens.len() >= 3 {
-        let left = parse_expression(&tokens[0..1]);
-
-        let operator = tokens[1].to_string();
-
-        let right = parse_expression(&tokens[2..]);
-
-        return Expression::Binary {
+fn parse_add_sub(tokens: &[&str], pos: usize) -> (Expression, usize) {
+    let (mut left, mut p) = parse_mul_div(tokens, pos);
+    while p < tokens.len() && (tokens[p] == "+" || tokens[p] == "-") {
+        let op = tokens[p].to_string();
+        let (right, np) = parse_mul_div(tokens, p + 1);
+        left = Expression::Binary {
             left: Box::new(left),
-            operator,
+            operator: op,
             right: Box::new(right),
         };
+        p = np;
     }
+    (left, p)
+}
 
-    Expression::Literal(Literal::Int(0))
+fn parse_mul_div(tokens: &[&str], pos: usize) -> (Expression, usize) {
+    let (mut left, mut p) = parse_atom(tokens, pos);
+    while p < tokens.len() && (tokens[p] == "*" || tokens[p] == "/") {
+        let op = tokens[p].to_string();
+        let (right, np) = parse_atom(tokens, p + 1);
+        left = Expression::Binary {
+            left: Box::new(left),
+            operator: op,
+            right: Box::new(right),
+        };
+        p = np;
+    }
+    (left, p)
+}
+
+fn parse_atom(tokens: &[&str], pos: usize) -> (Expression, usize) {
+    if pos >= tokens.len() {
+        return (Expression::Literal(Literal::Int(0)), pos);
+    }
+    if tokens[pos] == "(" {
+        let (inner, np) = parse_add_sub(tokens, pos + 1);
+        let np2 = if np < tokens.len() && tokens[np] == ")" { np + 1 } else { np };
+        return (inner, np2);
+    }
+    let token = tokens[pos];
+    if let Ok(num) = token.parse::<i64>() {
+        return (Expression::Literal(Literal::Int(num)), pos + 1);
+    }
+    (Expression::Variable(token.to_string()), pos + 1)
 }
 
 

@@ -52,7 +52,7 @@ fn compile_and_run(rust_code: &str) -> String {
     );
 
     let output = Command::new(&bin_path).output().expect("run compiled binary");
-    String::from_utf8_lossy(&output.stdout).trim().to_string()
+    String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n").trim().to_string()
 }
 
 #[test]
@@ -217,7 +217,7 @@ fn run_python(python_code: &str) -> String {
         full,
         String::from_utf8_lossy(&output.stderr)
     );
-    String::from_utf8_lossy(&output.stdout).trim().to_string()
+    String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n").trim().to_string()
 }
 
 #[test]
@@ -270,4 +270,33 @@ fn arith_verbs_cobol_python_target_matches_expected() {
     let py = translate_cobol_to_python(&source);
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "arith_verbs Python mismatch:\n{}\n", py);
+}
+
+
+// --- M17: expression parser correctness ---
+
+#[test]
+fn expr_rules_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/expr_rules/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/expr_rules/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read expr_rules/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read expr_rules/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "expr_rules Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn expr_rules_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/expr_rules/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/expr_rules/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read expr_rules/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read expr_rules/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "expr_rules Python mismatch:\n{}\n", py);
 }
