@@ -97,7 +97,51 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
             continue;
         }
 
-        if upper.starts_with("IF ") {
+        if upper.starts_with("EVALUATE ") {
+            let eval_parts: Vec<&str> = line.split_whitespace().collect();
+            let eval_value = eval_parts.get(1).unwrap_or(&"").to_string();
+            let mut when_clauses: Vec<WhenClause> = Vec::new();
+            let mut current_clause: Option<WhenClause> = None;
+            i += 1;
+            while i < lines.len() {
+                let body_line = lines[i].trim();
+                let body_upper = body_line.to_uppercase();
+                if body_upper == "END-EVALUATE" || body_upper == "END-EVALUATE." {
+                    break;
+                }
+                if body_upper.starts_with("WHEN ") {
+                    if let Some(c) = current_clause.take() {
+                        when_clauses.push(c);
+                    }
+                    let when_parts: Vec<&str> = body_line.split_whitespace().collect();
+                    let (cond, body_start_idx) = if body_upper.starts_with("WHEN OTHER") {
+                        ("__OTHER__".to_string(), 2usize)
+                    } else {
+                        let val = when_parts.get(1).unwrap_or(&"")
+                            .trim_matches(|c| c == '\'' || c == '"')
+                            .to_string();
+                        (val, 2usize)
+                    };
+                    let mut clause = WhenClause { condition: cond, body: Vec::new() };
+                    if when_parts.len() > body_start_idx {
+                        let rest = when_parts[body_start_idx..].join(" ");
+                        clause.body.push(parse_statement(&rest, &mut unsupported)?);
+                    }
+                    current_clause = Some(clause);
+                } else if !body_line.is_empty() {
+                    if let Some(ref mut c) = current_clause {
+                        c.body.push(parse_statement(body_line, &mut unsupported)?);
+                    }
+                }
+                i += 1;
+            }
+            if let Some(c) = current_clause {
+                when_clauses.push(c);
+            }
+            statements.push(Statement::Evaluate { value: eval_value, when_clauses });
+            i += 1;
+            continue;
+        } else if upper.starts_with("IF ") {
             let mut body = Vec::new();
             i += 1;
             while i < lines.len() {

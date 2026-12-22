@@ -147,3 +147,8 @@ fn arith_verbs_equivalent_across_targets() {
 fn expr_rules_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/expr_rules");
 }
+
+#[test]
+fn evaluate_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/evaluate");
+}

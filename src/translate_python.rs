@@ -127,6 +127,45 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = python_ident(target);
             writeln!(out, "{}{} /= {}", pad, target_ident, py_operand(value)).unwrap();
         }
+        Statement::Evaluate { value, when_clauses } => {
+            let value_ident = python_ident(value);
+            let mut is_first = true;
+            let mut other_body: Option<&Vec<Statement>> = None;
+            for clause in when_clauses {
+                if clause.condition == "__OTHER__" {
+                    other_body = Some(&clause.body);
+                    continue;
+                }
+                let kw = if is_first { "if" } else { "elif" };
+                if let Ok(n) = clause.condition.parse::<f64>() {
+                    writeln!(out, "{}{} {} == {:?}:", pad, kw, value_ident, n).unwrap();
+                } else {
+                    writeln!(out, "{}{} {} == {:?}:", pad, kw, value_ident, clause.condition).unwrap();
+                }
+                if clause.body.is_empty() {
+                    writeln!(out, "{}    pass", pad).unwrap();
+                } else {
+                    for stmt in &clause.body {
+                        translate_statement(stmt, level + 1, out);
+                    }
+                }
+                is_first = false;
+            }
+            if let Some(ob) = other_body {
+                if !is_first {
+                    writeln!(out, "{}else:", pad).unwrap();
+                } else {
+                    writeln!(out, "{}if True:", pad).unwrap();
+                }
+                if ob.is_empty() {
+                    writeln!(out, "{}    pass", pad).unwrap();
+                } else {
+                    for stmt in ob {
+                        translate_statement(stmt, level + 1, out);
+                    }
+                }
+            }
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }
