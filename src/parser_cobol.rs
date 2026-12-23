@@ -97,88 +97,7 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
             continue;
         }
 
-        if upper.starts_with("EVALUATE ") {
-            let eval_parts: Vec<&str> = line.split_whitespace().collect();
-            let eval_value = eval_parts.get(1).unwrap_or(&"").to_string();
-            let mut when_clauses: Vec<WhenClause> = Vec::new();
-            let mut current_clause: Option<WhenClause> = None;
-            i += 1;
-            while i < lines.len() {
-                let body_line = lines[i].trim();
-                let body_upper = body_line.to_uppercase();
-                if body_upper == "END-EVALUATE" || body_upper == "END-EVALUATE." {
-                    break;
-                }
-                if body_upper.starts_with("WHEN ") {
-                    if let Some(c) = current_clause.take() {
-                        when_clauses.push(c);
-                    }
-                    let when_parts: Vec<&str> = body_line.split_whitespace().collect();
-                    let (cond, body_start_idx) = if body_upper.starts_with("WHEN OTHER") {
-                        ("__OTHER__".to_string(), 2usize)
-                    } else {
-                        let val = when_parts.get(1).unwrap_or(&"")
-                            .trim_matches(|c| c == '\'' || c == '"')
-                            .to_string();
-                        (val, 2usize)
-                    };
-                    let mut clause = WhenClause { condition: cond, body: Vec::new() };
-                    if when_parts.len() > body_start_idx {
-                        let rest = when_parts[body_start_idx..].join(" ");
-                        clause.body.push(parse_statement(&rest, &mut unsupported)?);
-                    }
-                    current_clause = Some(clause);
-                } else if !body_line.is_empty() {
-                    if let Some(ref mut c) = current_clause {
-                        c.body.push(parse_statement(body_line, &mut unsupported)?);
-                    }
-                }
-                i += 1;
-            }
-            if let Some(c) = current_clause {
-                when_clauses.push(c);
-            }
-            statements.push(Statement::Evaluate { value: eval_value, when_clauses });
-            i += 1;
-            continue;
-        } else if upper.starts_with("IF ") {
-            let mut body = Vec::new();
-            i += 1;
-            while i < lines.len() {
-                let body_line = lines[i].trim();
-                if body_line.eq_ignore_ascii_case("END-IF")
-                    || body_line.eq_ignore_ascii_case("END-IF.")
-                { break; }
-                body.push(parse_statement(body_line, &mut unsupported)?);
-                i += 1;
-            }
-            let if_stmt = parse_statement(line, &mut unsupported)?;
-            match if_stmt {
-                Statement::If { condition, else_branch, .. } => {
-                    statements.push(Statement::If {
-                        condition,
-                        then_branch: body,
-                        else_branch,
-                    });
-                }
-                _ => statements.push(if_stmt),
-            }
-        } else {
-            if upper == "PERFORM" {
-                let mut body = Vec::new();
-                i += 1;
-                while i < lines.len() {
-                    let inner = lines[i].trim();
-                    if inner.eq_ignore_ascii_case("END-PERFORM") { break; }
-                    body.push(parse_statement(inner, &mut unsupported)?);
-                    i += 1;
-                }
-                statements.push(Statement::Perform { name: None, body });
-                i += 1;
-                continue;
-            }
-            statements.push(parse_statement(line, &mut unsupported)?);
-        }
+        statements.push(parse_block_statement(line, &lines, &mut i, &mut unsupported)?);
         i += 1;
     }
 
@@ -429,6 +348,126 @@ fn parse_statement(
         }
     }
 }
+fn parse_block_statement(
+    line: &str,
+    lines: &[&str],
+    i: &mut usize,
+    unsupported: &mut Vec<UnsupportedRecord>,
+) -> Result<Statement> {
+    let upper = line.trim().to_uppercase();
+
+    if upper.starts_with("EVALUATE ") {
+        let eval_parts: Vec<&str> = line.split_whitespace().collect();
+        let eval_value = eval_parts.get(1).unwrap_or(&"").to_string();
+        let mut when_clauses: Vec<WhenClause> = Vec::new();
+        let mut current_clause: Option<WhenClause> = None;
+        *i += 1;
+        while *i < lines.len() {
+            let body_line = lines[*i].trim();
+            let body_upper = body_line.to_uppercase();
+            if body_upper == "END-EVALUATE" || body_upper == "END-EVALUATE." {
+                break;
+            }
+            if body_upper.starts_with("WHEN ") {
+                if let Some(c) = current_clause.take() {
+                    when_clauses.push(c);
+                }
+                let when_parts: Vec<&str> = body_line.split_whitespace().collect();
+                let (cond, body_start_idx) = if body_upper.starts_with("WHEN OTHER") {
+                    ("__OTHER__".to_string(), 2usize)
+                } else {
+                    let val = when_parts.get(1).unwrap_or(&"")
+                        .trim_matches(|c| c == '\'' || c == '"')
+                        .to_string();
+                    (val, 2usize)
+                };
+                let mut clause = WhenClause { condition: cond, body: Vec::new() };
+                if when_parts.len() > body_start_idx {
+                    let rest = when_parts[body_start_idx..].join(" ");
+                    clause.body.push(parse_block_statement(&rest, lines, i, unsupported)?);
+                }
+                current_clause = Some(clause);
+            } else if !body_line.is_empty() {
+                if let Some(ref mut c) = current_clause {
+                    c.body.push(parse_block_statement(body_line, lines, i, unsupported)?);
+                }
+            }
+            *i += 1;
+        }
+        if let Some(c) = current_clause {
+            when_clauses.push(c);
+        }
+        return Ok(Statement::Evaluate { value: eval_value, when_clauses });
+    }
+
+    if upper.starts_with("IF ") {
+        let mut then_body = Vec::new();
+        let mut else_body: Option<Vec<Statement>> = None;
+        *i += 1;
+        while *i < lines.len() {
+            let body_line = lines[*i].trim();
+            let bl_up = body_line.to_uppercase();
+            if bl_up == "END-IF" || bl_up == "END-IF." {
+                break;
+            }
+            if bl_up == "ELSE" || bl_up == "ELSE." {
+                *i += 1;
+                let mut eb = Vec::new();
+                while *i < lines.len() {
+                    let el = lines[*i].trim();
+                    let el_up = el.to_uppercase();
+                    if el_up == "END-IF" || el_up == "END-IF." {
+                        break;
+                    }
+                    eb.push(parse_block_statement(el, lines, i, unsupported)?);
+                    *i += 1;
+                }
+                else_body = Some(eb);
+                break;
+            }
+            then_body.push(parse_block_statement(body_line, lines, i, unsupported)?);
+            *i += 1;
+        }
+        let header_stmt = parse_statement(line, unsupported)?;
+        match header_stmt {
+            Statement::If { condition, .. } => {
+                return Ok(Statement::If {
+                    condition,
+                    then_branch: then_body,
+                    else_branch: else_body,
+                });
+            }
+            _ => return Ok(header_stmt),
+        }
+    }
+
+    if upper == "PERFORM" || upper.starts_with("PERFORM UNTIL") {
+        let mut body = Vec::new();
+        *i += 1;
+        while *i < lines.len() {
+            let bl = lines[*i].trim();
+            let bl_up = bl.to_uppercase();
+            if bl_up == "END-PERFORM" || bl_up == "END-PERFORM." {
+                break;
+            }
+            body.push(parse_block_statement(bl, lines, i, unsupported)?);
+            *i += 1;
+        }
+        let header_stmt = parse_statement(line, unsupported)?;
+        match header_stmt {
+            Statement::Perform { name: None, .. } => {
+                return Ok(Statement::Perform { name: None, body });
+            }
+            Statement::PerformUntil { condition, .. } => {
+                return Ok(Statement::PerformUntil { condition, body });
+            }
+            _ => return Ok(header_stmt),
+        }
+    }
+
+    parse_statement(line, unsupported)
+}
+
 fn parse_expression(tokens: &[&str]) -> Expression {
     let expanded = expand_parens(tokens);
     let refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
@@ -563,6 +602,11 @@ fn resolve_performs(
             }
             Statement::For { body, .. } => {
                 resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
+            }
+            Statement::Evaluate { when_clauses, .. } => {
+                for clause in when_clauses {
+                    resolve_performs(clause.body.as_mut_slice(), paragraphs, depth + 1);
+                }
             }
             _ => {}
         }

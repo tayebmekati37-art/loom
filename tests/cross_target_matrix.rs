@@ -152,3 +152,8 @@ fn expr_rules_equivalent_across_targets() {
 fn evaluate_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/evaluate");
 }
+
+#[test]
+fn nested_blocks_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/nested_blocks");
+}

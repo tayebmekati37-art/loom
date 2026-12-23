@@ -329,3 +329,32 @@ fn evaluate_cobol_python_target_matches_expected() {
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "evaluate Python mismatch:\n{}\n", py);
 }
+
+
+// --- M19: nested blocks (IF/EVALUATE/PERFORM + ELSE) ---
+
+#[test]
+fn nested_blocks_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/nested_blocks/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/nested_blocks/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read nested_blocks/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read nested_blocks/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "nested_blocks Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn nested_blocks_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/nested_blocks/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/nested_blocks/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read nested_blocks/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read nested_blocks/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "nested_blocks Python mismatch:\n{}\n", py);
+}

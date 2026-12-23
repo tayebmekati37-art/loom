@@ -1,0 +1,23 @@
+IDENTIFICATION DIVISION.
+PROGRAM-ID. NESTEDTEST.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 WS-X PIC 9(5).
+PROCEDURE DIVISION.
+    MOVE 1 TO WS-X
+    IF WS-X = 2
+        DISPLAY 'WRONG'
+    ELSE
+        DISPLAY 'ELSE-OK'
+    END-IF
+    IF WS-X = 1
+        EVALUATE WS-X
+            WHEN 1
+                IF WS-X = 1
+                    DISPLAY 'DEEP-NEST'
+                END-IF
+            WHEN OTHER
+                DISPLAY 'OTHER'
+        END-EVALUATE
+    END-IF
+    STOP RUN.
