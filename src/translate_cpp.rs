@@ -147,6 +147,19 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}}}", pad).unwrap();
             }
         }
+        Statement::PerformVarying { variable, from, by, until, body } => {
+            let var_ident = cpp_ident(variable);
+            writeln!(out, "{}{} = {};", pad, var_ident, cpp_expr(from)).unwrap();
+            let lhs = cpp_operand(&until.left);
+            let op = cpp_operator(&until.operator);
+            let rhs = cpp_operand(&until.right);
+            writeln!(out, "{}while (!({} {} {})) {{", pad, lhs, op, rhs).unwrap();
+            for stmt in body {
+                translate_statement(stmt, level + 1, out);
+            }
+            writeln!(out, "{}{} += {};", indent(level + 1), var_ident, cpp_expr(by)).unwrap();
+            writeln!(out, "{}}}", pad).unwrap();
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }

@@ -441,6 +441,41 @@ fn parse_block_statement(
         }
     }
 
+    if upper.starts_with("PERFORM VARYING ") {
+        let clean_hdr = line.replace('.', "");
+        let hdr_parts: Vec<&str> = clean_hdr.split_whitespace().collect();
+        if hdr_parts.len() < 11 {
+            anyhow::bail!("Invalid PERFORM VARYING header: {}", line);
+        }
+        let var = hdr_parts[2].to_string();
+        let from = parse_expression(&[hdr_parts[4]]);
+        let by = parse_expression(&[hdr_parts[6]]);
+        let until_idx = match hdr_parts.iter().position(|&p| p.eq_ignore_ascii_case("UNTIL")) {
+            Some(u) => u,
+            None => anyhow::bail!("PERFORM VARYING missing UNTIL clause: {}", line),
+        };
+        if hdr_parts.len() < until_idx + 4 {
+            anyhow::bail!("PERFORM VARYING UNTIL clause incomplete: {}", line);
+        }
+        let until = Condition {
+            left: hdr_parts[until_idx + 1].to_string(),
+            operator: hdr_parts[until_idx + 2].to_string(),
+            right: hdr_parts[until_idx + 3].to_string(),
+        };
+        let mut body = Vec::new();
+        *i += 1;
+        while *i < lines.len() {
+            let bl = lines[*i].trim();
+            let bl_up = bl.to_uppercase();
+            if bl_up == "END-PERFORM" || bl_up == "END-PERFORM." {
+                break;
+            }
+            body.push(parse_block_statement(bl, lines, i, unsupported)?);
+            *i += 1;
+        }
+        return Ok(Statement::PerformVarying { variable: var, from, by, until, body });
+    }
+
     if upper == "PERFORM" || upper.starts_with("PERFORM UNTIL") {
         let mut body = Vec::new();
         *i += 1;

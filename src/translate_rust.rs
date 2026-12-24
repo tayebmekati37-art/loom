@@ -159,6 +159,19 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}}}", pad).unwrap();
             }
         }
+        Statement::PerformVarying { variable, from, by, until, body } => {
+            let var_ident = rust_ident(variable);
+            writeln!(out, "{}{} = {};", pad, var_ident, rust_expr(from)).unwrap();
+            let lhs = rust_operand(&until.left);
+            let op = rust_operator(&until.operator);
+            let rhs = rust_operand(&until.right);
+            writeln!(out, "{}while !({} {} {}) {{", pad, lhs, op, rhs).unwrap();
+            for stmt in body {
+                translate_statement(stmt, level + 1, out);
+            }
+            writeln!(out, "{}{} += {};", indent(level + 1), var_ident, rust_expr(by)).unwrap();
+            writeln!(out, "{}}}", pad).unwrap();
+        }
         _ => {
             writeln!(out, "{}// Unsupported statement", pad).unwrap();
         }

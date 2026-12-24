@@ -157,3 +157,8 @@ fn evaluate_equivalent_across_targets() {
 fn nested_blocks_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/nested_blocks");
 }
+
+#[test]
+fn perform_varying_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/perform_varying");
+}
