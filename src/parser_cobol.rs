@@ -291,11 +291,14 @@ fn parse_statement(
         }
         "perform" => {
             if parts.len() >= 3 && parts[1].eq_ignore_ascii_case("until") {
+                if parts.len() < 5 {
+                    anyhow::bail!("PERFORM UNTIL needs 3-token condition (left op right): {}", line);
+                }
                 Ok(Statement::PerformUntil {
                     condition: Condition {
                         left: parts[2].to_string(),
-                        operator: ">".to_string(),
-                        right: "0".to_string(),
+                        operator: parts[3].to_string(),
+                        right: parts[4].to_string(),
                     },
                     body: Vec::new(),
                 })

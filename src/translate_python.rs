@@ -182,6 +182,19 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             }
             writeln!(out, "{}{} += {}", indent(level + 1), var_ident, py_expr(by)).unwrap();
         }
+        Statement::PerformUntil { condition, body } => {
+            let lhs = py_operand(&condition.left);
+            let op = py_operator(&condition.operator);
+            let rhs = py_operand(&condition.right);
+            writeln!(out, "{}while not ({} {} {}):", pad, lhs, op, rhs).unwrap();
+            if body.is_empty() {
+                writeln!(out, "{}    pass", pad).unwrap();
+            } else {
+                for stmt in body {
+                    translate_statement(stmt, level + 1, out);
+                }
+            }
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }
