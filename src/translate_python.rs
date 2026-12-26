@@ -195,6 +195,24 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 }
             }
         }
+        Statement::String { sources, into } => {
+            let into_ident = python_ident(into);
+            let mut py_fmt = String::new();
+            let mut py_args: Vec<String> = Vec::new();
+            for src in sources {
+                py_fmt.push_str("{}");
+                py_args.push(py_string_source(src));
+            }
+            writeln!(out, "{}{} = \"{}\".format({})", pad, into_ident, py_fmt, py_args.join(", ")).unwrap();
+        }
+        Statement::Unstring { source, into } => {
+            let src_ident = python_ident(source);
+            writeln!(out, "{}_parts = {}.split(',')", pad, src_ident).unwrap();
+            for (i, target) in into.iter().enumerate() {
+                let target_ident = python_ident(target);
+                writeln!(out, "{}{} = _parts[{}] if len(_parts) > {} else \"\"", pad, target_ident, i, i).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }
@@ -215,6 +233,18 @@ fn py_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn py_string_source(s: &str) -> String {
+    let s_trim = s.trim();
+    let is_quoted = (s_trim.starts_with("'") && s_trim.ends_with("'"))
+        || (s_trim.starts_with("\"") && s_trim.ends_with("\""));
+    if is_quoted {
+        let inner = &s_trim[1..s_trim.len() - 1];
+        format!("'{}'", inner)
+    } else {
+        python_ident(s)
     }
 }
 

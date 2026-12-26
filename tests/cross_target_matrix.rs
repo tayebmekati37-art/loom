@@ -167,3 +167,13 @@ fn perform_varying_equivalent_across_targets() {
 fn perform_until_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/perform_until");
 }
+
+#[test]
+fn string_op_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/string_op");
+}
+
+#[test]
+fn unstring_op_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/unstring_op");
+}

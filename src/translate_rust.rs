@@ -175,6 +175,24 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             writeln!(out, "{}{} += {};", indent(level + 1), var_ident, rust_expr(by)).unwrap();
             writeln!(out, "{}}}", pad).unwrap();
         }
+        Statement::String { sources, into } => {
+            let into_ident = rust_ident(into);
+            let mut fmt_args: Vec<String> = Vec::new();
+            let mut fmt_str = String::new();
+            for src in sources {
+                fmt_str.push_str("{}");
+                fmt_args.push(rust_string_source(src));
+            }
+            writeln!(out, "{}{} = format!(\"{}\", {});", pad, into_ident, fmt_str, fmt_args.join(", ")).unwrap();
+        }
+        Statement::Unstring { source, into } => {
+            let src_ident = rust_ident(source);
+            writeln!(out, "{}let mut _parts = {}.split(',');", pad, src_ident).unwrap();
+            for target in into {
+                let target_ident = rust_ident(target);
+                writeln!(out, "{}{} = _parts.next().unwrap_or(\"\").to_string();", pad, target_ident).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}// Unsupported statement", pad).unwrap();
         }
@@ -237,6 +255,18 @@ fn rust_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn rust_string_source(s: &str) -> String {
+    let s_trim = s.trim();
+    let is_quoted = (s_trim.starts_with("'") && s_trim.ends_with("'"))
+        || (s_trim.starts_with("\"") && s_trim.ends_with("\""));
+    if is_quoted {
+        let inner = &s_trim[1..s_trim.len() - 1];
+        format!("{:?}", inner)
+    } else {
+        rust_ident(s)
     }
 }
 

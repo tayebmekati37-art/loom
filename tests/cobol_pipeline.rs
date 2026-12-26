@@ -416,3 +416,58 @@ fn perform_until_cobol_python_target_matches_expected() {
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "perform_until Python mismatch:\n{}\n", py);
 }
+
+
+// --- M22: STRING / UNSTRING ---
+
+#[test]
+fn string_op_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/string_op/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/string_op/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read string_op/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read string_op/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "string_op Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn string_op_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/string_op/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/string_op/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read string_op/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read string_op/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "string_op Python mismatch:\n{}\n", py);
+}
+
+#[test]
+fn unstring_op_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/unstring_op/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/unstring_op/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read unstring_op/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read unstring_op/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "unstring_op Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn unstring_op_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/unstring_op/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/unstring_op/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read unstring_op/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read unstring_op/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "unstring_op Python mismatch:\n{}\n", py);
+}

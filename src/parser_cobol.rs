@@ -346,6 +346,52 @@ fn parse_statement(
             });
             Ok(Statement::NoOp)
         }
+        "string" => {
+            let tokens = tokenize_cobol(&clean);
+            if tokens.len() < 4 { anyhow::bail!("Invalid STRING: {}", line); }
+            let into_pos = match tokens.iter().position(|t| t.eq_ignore_ascii_case("INTO")) {
+                Some(p) => p,
+                None => anyhow::bail!("STRING missing INTO: {}", line),
+            };
+            if into_pos + 1 >= tokens.len() { anyhow::bail!("STRING missing target: {}", line); }
+            let target = tokens[into_pos + 1].clone();
+            let mut sources: Vec<String> = Vec::new();
+            let mut i = 1;
+            while i < into_pos {
+                if tokens[i].eq_ignore_ascii_case("DELIMITED") {
+                    if i + 2 < into_pos
+                        && tokens[i+1].eq_ignore_ascii_case("BY")
+                        && tokens[i+2].eq_ignore_ascii_case("SIZE")
+                    {
+                        i += 3;
+                        continue;
+                    } else {
+                        anyhow::bail!("STRING: only DELIMITED BY SIZE supported: {}", line);
+                    }
+                }
+                sources.push(tokens[i].clone());
+                i += 1;
+            }
+            if sources.is_empty() { anyhow::bail!("STRING: no sources: {}", line); }
+            Ok(Statement::String { sources, into: target })
+        }
+        "unstring" => {
+            let tokens = tokenize_cobol(&clean);
+            if tokens.len() < 7 { anyhow::bail!("Invalid UNSTRING: {}", line); }
+            if !tokens[2].eq_ignore_ascii_case("DELIMITED") || !tokens[3].eq_ignore_ascii_case("BY") {
+                anyhow::bail!("UNSTRING needs DELIMITED BY: {}", line);
+            }
+            let delim = tokens[4].trim_matches(|c| c == '\'' || c == '"');
+            if delim != "," {
+                anyhow::bail!("UNSTRING only supports DELIMITED BY ',' (got {:?})", delim);
+            }
+            if !tokens[5].eq_ignore_ascii_case("INTO") {
+                anyhow::bail!("UNSTRING missing INTO: {}", line);
+            }
+            let source = tokens[1].clone();
+            let into: Vec<String> = tokens[6..].to_vec();
+            Ok(Statement::Unstring { source, into })
+        }
         _ => {
             anyhow::bail!("Unknown statement: {}", line)
         }
@@ -504,6 +550,36 @@ fn parse_block_statement(
     }
 
     parse_statement(line, unsupported)
+}
+
+fn tokenize_cobol(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut in_quote: Option<char> = None;
+    for c in input.chars() {
+        match in_quote {
+            Some(q) => {
+                current.push(c);
+                if c == q { in_quote = None; }
+            }
+            None => {
+                if c == '\'' || c == '"' {
+                    in_quote = Some(c);
+                    current.push(c);
+                } else if c.is_whitespace() {
+                    if !current.is_empty() {
+                        tokens.push(std::mem::take(&mut current));
+                    }
+                } else {
+                    current.push(c);
+                }
+            }
+        }
+    }
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+    tokens
 }
 
 fn parse_expression(tokens: &[&str]) -> Expression {

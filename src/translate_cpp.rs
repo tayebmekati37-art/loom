@@ -9,6 +9,7 @@ pub fn translate_with_vars(function: &Function, variables: &[VariableDefinition]
     let mut out = String::new();
     writeln!(out, "#include <iostream>").unwrap();
     writeln!(out, "#include <string>").unwrap();
+    writeln!(out, "#include <sstream>").unwrap();
     writeln!(out).unwrap();
     writeln!(out, "void {}() {{", function.name).unwrap();
     for v in variables {
@@ -170,6 +171,25 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             }
             writeln!(out, "{}}}", pad).unwrap();
         }
+        Statement::String { sources, into } => {
+            let into_ident = cpp_ident(into);
+            let mut parts: Vec<String> = Vec::new();
+            for src in sources {
+                parts.push(cpp_string_source(src));
+            }
+            let expr = parts.join(" + ");
+            writeln!(out, "{}{} = {};", pad, into_ident, expr).unwrap();
+        }
+        Statement::Unstring { source, into } => {
+            let src_ident = cpp_ident(source);
+            writeln!(out, "{}{{", pad).unwrap();
+            writeln!(out, "{}    std::istringstream _ss({});", pad, src_ident).unwrap();
+            for target in into {
+                let target_ident = cpp_ident(target);
+                writeln!(out, "{}    std::getline(_ss, {}, ',');", pad, target_ident).unwrap();
+            }
+            writeln!(out, "{}}}", pad).unwrap();
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }
@@ -190,6 +210,18 @@ fn cpp_operator(op: &str) -> &str {
         "=" => "==",
         "<>" => "!=",
         _ => op,
+    }
+}
+
+fn cpp_string_source(s: &str) -> String {
+    let s_trim = s.trim();
+    let is_quoted = (s_trim.starts_with("'") && s_trim.ends_with("'"))
+        || (s_trim.starts_with("\"") && s_trim.ends_with("\""));
+    if is_quoted {
+        let inner = &s_trim[1..s_trim.len() - 1];
+        format!("{:?}", inner)
+    } else {
+        cpp_ident(s)
     }
 }
 
