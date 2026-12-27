@@ -471,3 +471,32 @@ fn unstring_op_cobol_python_target_matches_expected() {
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "unstring_op Python mismatch:\n{}\n", py);
 }
+
+
+// --- M23: decimal + negative literals ---
+
+#[test]
+fn float_literals_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/float_literals/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/float_literals/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read float_literals/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read float_literals/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "float_literals Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn float_literals_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/float_literals/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/float_literals/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read float_literals/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read float_literals/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "float_literals Python mismatch:\n{}\n", py);
+}

@@ -119,6 +119,8 @@ impl Interpreter {
                 let src_value = match source {
                     crate::ir::Source::Literal(i) => *i,
 
+                    crate::ir::Source::LiteralFloat(f) => *f as i64,
+
                     crate::ir::Source::LiteralString(_) => 0,
 
                     crate::ir::Source::Variable(v) => *self.vars.get(v).unwrap_or(&0),
@@ -198,6 +200,7 @@ impl Interpreter {
                 } else {
                     match value {
                         crate::ir::Literal::Int(i) => i.to_string(),
+                        crate::ir::Literal::Float(f) => f.to_string(),
                         crate::ir::Literal::String(s) => s.clone(),
                     }
                 };

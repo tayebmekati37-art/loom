@@ -199,7 +199,7 @@ fn parse_statement(
         return Ok(Statement::NoOp);
     }
 
-    let clean = line.replace('.', "");
+    let clean = line.trim_end_matches('.');
     let parts: Vec<&str> = clean.split_whitespace().collect();
     if parts.is_empty() {
         anyhow::bail!("Empty statement");
@@ -215,6 +215,8 @@ fn parse_statement(
                 Ok(Statement::Display { value: Literal::String(trimmed), variable: None })
             } else if let Ok(n) = first.parse::<i64>() {
                 Ok(Statement::Display { value: Literal::Int(n), variable: None })
+            } else if let Ok(f) = first.parse::<f64>() {
+                Ok(Statement::Display { value: Literal::Float(f), variable: None })
             } else {
                 Ok(Statement::Display { value: Literal::String(String::new()), variable: Some(first.to_string()) })
             }
@@ -226,6 +228,8 @@ fn parse_statement(
                 Source::LiteralString(raw.trim_matches(|c| c == '\'' || c == '"').to_string())
             } else if let Ok(n) = raw.parse::<i64>() {
                 Source::Literal(n)
+            } else if let Ok(f) = raw.parse::<f64>() {
+                Source::LiteralFloat(f)
             } else {
                 Source::Variable(raw.to_string())
             };
@@ -491,7 +495,7 @@ fn parse_block_statement(
     }
 
     if upper.starts_with("PERFORM VARYING ") {
-        let clean_hdr = line.replace('.', "");
+        let clean_hdr = line.trim_end_matches('.');
         let hdr_parts: Vec<&str> = clean_hdr.split_whitespace().collect();
         if hdr_parts.len() < 11 {
             anyhow::bail!("Invalid PERFORM VARYING header: {}", line);
@@ -654,6 +658,9 @@ fn parse_atom(tokens: &[&str], pos: usize) -> (Expression, usize) {
     let token = tokens[pos];
     if let Ok(num) = token.parse::<i64>() {
         return (Expression::Literal(Literal::Int(num)), pos + 1);
+    }
+    if let Ok(f) = token.parse::<f64>() {
+        return (Expression::Literal(Literal::Float(f)), pos + 1);
     }
     (Expression::Variable(token.to_string()), pos + 1)
 }

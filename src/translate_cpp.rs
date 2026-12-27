@@ -52,6 +52,9 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                     Literal::String(s) => {
                         writeln!(out, "{}std::cout << {:?} << std::endl;", pad, s).unwrap();
                     }
+                    Literal::Float(f) => {
+                        writeln!(out, "{}std::cout << {} << std::endl;", pad, f).unwrap();
+                    }
                 }
             }
         }
@@ -59,6 +62,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = cpp_ident(target);
             let source_expr = match source {
                 Source::Literal(n) => format!("{}.0", n),
+                Source::LiteralFloat(f) => format!("{:?}", f),
                 Source::LiteralString(s) => format!("{:?}", s),
                 Source::Variable(v) => cpp_ident(v),
             };
@@ -228,6 +232,7 @@ fn cpp_string_source(s: &str) -> String {
 fn cpp_expr(expr: &Expression) -> String {
     match expr {
         Expression::Literal(Literal::Int(n)) => format!("{}.0", n),
+        Expression::Literal(Literal::Float(n)) => format!("{:?}", n),
         Expression::Literal(Literal::String(s)) => format!("{:?}", s),
         Expression::Variable(v) => cpp_ident(v),
         Expression::Binary { left, operator, right } => {

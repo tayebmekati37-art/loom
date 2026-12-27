@@ -60,6 +60,9 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                     Literal::String(s) => {
                         writeln!(out, "{}print({:?})", pad, s).unwrap();
                     }
+                    Literal::Float(f) => {
+                        writeln!(out, "{}print({})", pad, f).unwrap();
+                    }
                 }
             }
         }
@@ -67,6 +70,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = python_ident(target);
             let source_expr = match source {
                 Source::Literal(n) => format!("{}", n),
+                Source::LiteralFloat(f) => format!("{}", f),
                 Source::LiteralString(s) => format!("{:?}", s),
                 Source::Variable(v) => python_ident(v),
             };
@@ -251,6 +255,7 @@ fn py_string_source(s: &str) -> String {
 fn py_expr(expr: &Expression) -> String {
     match expr {
         Expression::Literal(Literal::Int(n)) => format!("{}", n),
+        Expression::Literal(Literal::Float(n)) => format!("{}", n),
         Expression::Literal(Literal::String(s)) => format!("{:?}", s),
         Expression::Variable(v) => python_ident(v),
         Expression::Binary { left, operator, right } => {

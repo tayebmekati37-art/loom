@@ -36,6 +36,9 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                     Literal::String(s) => {
                         writeln!(out, "{}println!(\"{}\");", pad, s).unwrap();
                     }
+                    Literal::Float(f) => {
+                        writeln!(out, "{}println!(\"{{}}\", {});", pad, f).unwrap();
+                    }
                 }
             }
         }
@@ -44,6 +47,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             let target_ident = rust_ident(target);
             let source_expr = match source {
                 Source::Literal(n) => format!("{}.0", n),
+                Source::LiteralFloat(f) => format!("{:?}", f),
                 Source::LiteralString(s) => format!("{:?}.to_string()", s),
                 Source::Variable(v) => format!("{}.clone()", rust_ident(v)),
             };
@@ -273,6 +277,7 @@ fn rust_string_source(s: &str) -> String {
 fn rust_expr(expr: &Expression) -> String {
     match expr {
         Expression::Literal(Literal::Int(n)) => format!("{}.0", n),
+        Expression::Literal(Literal::Float(n)) => format!("{:?}", n),
         Expression::Literal(Literal::String(s)) => format!("{:?}.to_string()", s),
         Expression::Variable(v) => rust_ident(v),
         Expression::Binary { left, operator, right } => {

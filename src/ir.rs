@@ -34,12 +34,14 @@ pub struct Condition {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Literal {
     Int(i64),
+    Float(f64),
     String(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Source {
     Literal(i64),
+    LiteralFloat(f64),
     LiteralString(String),
     Variable(String),
 }

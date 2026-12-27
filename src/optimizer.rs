@@ -76,6 +76,10 @@ fn propagate_block(block: &mut Vec<Statement>, constants: &mut HashMap<String, L
                     constants.insert(target.clone(), Literal::Int(*i));
                 }
 
+                Source::LiteralFloat(f) => {
+                    constants.insert(target.clone(), Literal::Float(*f));
+                }
+
                 Source::LiteralString(s) => {
                     constants.insert(target.clone(), Literal::String(s.clone()));
                 }
@@ -85,6 +89,10 @@ fn propagate_block(block: &mut Vec<Statement>, constants: &mut HashMap<String, L
                         match value {
                             Literal::Int(i) => {
                                 *source = Source::Literal(i);
+                            }
+
+                            Literal::Float(f) => {
+                                *source = Source::LiteralFloat(f);
                             }
 
                             Literal::String(ref s) => {

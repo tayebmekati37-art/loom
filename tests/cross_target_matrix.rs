@@ -177,3 +177,8 @@ fn string_op_equivalent_across_targets() {
 fn unstring_op_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/unstring_op");
 }
+
+#[test]
+fn float_literals_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/float_literals");
+}
