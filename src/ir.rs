@@ -241,7 +241,7 @@ pub enum FileMode {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum PicType {
     Numeric,
-    Decimal,
+    Decimal { scale: u32 },
     PackedDecimal,
     Alpha,
 }

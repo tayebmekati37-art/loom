@@ -107,6 +107,7 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
         main_statements = std::mem::take(&mut statements);
     }
     resolve_performs(&mut main_statements, &paragraphs, 0);
+    truncate_moves(&mut main_statements, &variables);
 
     Ok(ParsedProgram { statements: main_statements, unsupported, variables })
 }
@@ -148,7 +149,7 @@ fn parse_variable_definition(line: &str) -> Option<VariableDefinition> {
     let pic_text = parts[3].to_uppercase();
 
     let pic = if pic_text.contains('V') {
-        Some(PicType::Decimal)
+        Some(PicType::Decimal { scale: extract_scale(&pic_text) })
     } else if pic_text.contains('9') {
         Some(PicType::Numeric)
     } else {
@@ -584,6 +585,77 @@ fn tokenize_cobol(input: &str) -> Vec<String> {
         tokens.push(current);
     }
     tokens
+}
+
+fn extract_scale(pic_text: &str) -> u32 {
+    let upper = pic_text.to_uppercase();
+    let v_pos = match upper.find('V') {
+        Some(p) => p,
+        None => return 0,
+    };
+    let after = &upper[v_pos + 1..];
+    let mut total = 0u32;
+    let bytes = after.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if c == '9' {
+            if i + 1 < bytes.len() && bytes[i + 1] == b'(' {
+                if let Some(close) = after[i + 2..].find(')') {
+                    if let Ok(n) = after[i + 2..i + 2 + close].parse::<u32>() {
+                        total += n;
+                    }
+                    i = i + 2 + close + 1;
+                } else { total += 1; i += 1; }
+            } else { total += 1; i += 1; }
+        } else if c.is_ascii_digit() {
+            total += 1;
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    total
+}
+
+fn lookup_scale(variables: &[VariableDefinition], name: &str) -> Option<u32> {
+    variables.iter().find(|v| v.name == name).and_then(|v| match &v.pic {
+        Some(PicType::Decimal { scale }) => Some(*scale),
+        _ => None,
+    })
+}
+
+fn truncate_float(f: f64, scale: u32) -> f64 {
+    let factor = 10f64.powi(scale as i32);
+    (f * factor).trunc() / factor
+}
+
+fn truncate_moves(stmts: &mut [Statement], variables: &[VariableDefinition]) {
+    for stmt in stmts.iter_mut() {
+        match stmt {
+            Statement::Move { source, target } => {
+                if let Source::LiteralFloat(f) = source {
+                    if let Some(scale) = lookup_scale(variables, target) {
+                        if scale > 0 {
+                            *source = Source::LiteralFloat(truncate_float(*f, scale));
+                        }
+                    }
+                }
+            }
+            Statement::If { then_branch, else_branch, .. } => {
+                truncate_moves(then_branch.as_mut_slice(), variables);
+                if let Some(eb) = else_branch { truncate_moves(eb.as_mut_slice(), variables); }
+            }
+            Statement::Perform { body, .. } => truncate_moves(body.as_mut_slice(), variables),
+            Statement::PerformUntil { body, .. } => truncate_moves(body.as_mut_slice(), variables),
+            Statement::PerformVarying { body, .. } => truncate_moves(body.as_mut_slice(), variables),
+            Statement::For { body, .. } => truncate_moves(body.as_mut_slice(), variables),
+            Statement::Evaluate { when_clauses, .. } => {
+                for c in when_clauses { truncate_moves(c.body.as_mut_slice(), variables); }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn parse_expression(tokens: &[&str]) -> Expression {

@@ -8,7 +8,7 @@ pub fn parse_pic(pic: &str) -> Option<PicType> {
     }
 
     if upper.contains("V") {
-        return Some(PicType::Decimal);
+        return Some(PicType::Decimal { scale: 0 });
     }
 
     if upper.contains("9") {
