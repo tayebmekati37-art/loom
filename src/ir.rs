@@ -104,6 +104,18 @@ pub enum Statement {
         target: String,
     },
 
+    MoveScaled {
+        source: Source,
+        target: String,
+        scale: u32,
+        rounded: bool,
+    },
+
+    MoveRounded {
+        source: Source,
+        target: String,
+    },
+
     Add {
         value: i64,
         target: String,
@@ -471,6 +483,8 @@ pub mod ir_invariants {
             Statement::NoOp => "NoOp",
             Statement::Display { .. } => "Display",
             Statement::Move { .. } => "Move",
+    Statement::MoveScaled { .. } => "MoveScaled",
+    Statement::MoveRounded { .. } => "MoveRounded",
             Statement::Add { .. } => "Add",
             Statement::Initialize { .. } => "Initialize",
             Statement::ExecSql { .. } => "ExecSql",

@@ -393,6 +393,22 @@ fn collect_variables(stmts: &[ir::Statement], set: &mut std::collections::HashSe
                 }
             }
 
+            ir::Statement::MoveScaled { source, target, .. } => {
+                set.insert(target.clone());
+
+                if let ir::Source::Variable(v) = source {
+                    set.insert(v.clone());
+                }
+            }
+
+            ir::Statement::MoveRounded { source, target } => {
+                set.insert(target.clone());
+
+                if let ir::Source::Variable(v) = source {
+                    set.insert(v.clone());
+                }
+            }
+
             ir::Statement::If {
                 condition,
                 then_branch,

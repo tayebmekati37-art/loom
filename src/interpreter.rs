@@ -129,6 +129,10 @@ impl Interpreter {
                 self.vars.insert(target.clone(), src_value);
             }
 
+            crate::ir::Statement::MoveScaled { .. } => {}
+
+            crate::ir::Statement::MoveRounded { .. } => {}
+
             crate::ir::Statement::If {
                 condition,
                 then_branch,

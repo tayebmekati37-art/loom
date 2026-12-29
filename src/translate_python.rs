@@ -76,6 +76,31 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             };
             writeln!(out, "{}{} = {}", pad, target_ident, source_expr).unwrap();
         }
+        Statement::MoveScaled { source, target, scale, rounded } => {
+            let target_ident = python_ident(target);
+            let source_expr = match source {
+                Source::Literal(n) => format!("{}", n),
+                Source::LiteralFloat(f) => format!("{}", f),
+                Source::LiteralString(s) => format!("{:?}", s),
+                Source::Variable(v) => python_ident(v),
+            };
+            let factor = 10i64.pow(*scale);
+            if *rounded {
+                writeln!(out, "{}{} = int({} * {} + (0.5 if {} >= 0 else -0.5)) / {}", pad, target_ident, source_expr, factor, source_expr, factor).unwrap();
+            } else {
+                writeln!(out, "{}{} = int({} * {}) / {}", pad, target_ident, source_expr, factor, factor).unwrap();
+            }
+        }
+        Statement::MoveRounded { source, target } => {
+            let target_ident = python_ident(target);
+            let source_expr = match source {
+                Source::Literal(n) => format!("{}", n),
+                Source::LiteralFloat(f) => format!("{}", f),
+                Source::LiteralString(s) => format!("{:?}", s),
+                Source::Variable(v) => python_ident(v),
+            };
+            writeln!(out, "{}{} = {}", pad, target_ident, source_expr).unwrap();
+        }
         Statement::Add { target, value } => {
             let target_ident = python_ident(target);
             writeln!(out, "{}{} += {}", pad, target_ident, value).unwrap();

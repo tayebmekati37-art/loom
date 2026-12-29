@@ -234,7 +234,12 @@ fn parse_statement(
             } else {
                 Source::Variable(raw.to_string())
             };
-            Ok(Statement::Move { source, target: parts[3].to_string() })
+            let rounded = parts.len() >= 5 && parts[4].eq_ignore_ascii_case("ROUNDED");
+            if rounded {
+                Ok(Statement::MoveRounded { source, target: parts[3].to_string() })
+            } else {
+                Ok(Statement::Move { source, target: parts[3].to_string() })
+            }
         }
 
         "add" => {
@@ -630,18 +635,80 @@ fn truncate_float(f: f64, scale: u32) -> f64 {
     (f * factor).trunc() / factor
 }
 
-fn truncate_moves(stmts: &mut [Statement], variables: &[VariableDefinition]) {
-    for stmt in stmts.iter_mut() {
-        match stmt {
-            Statement::Move { source, target } => {
-                if let Source::LiteralFloat(f) = source {
-                    if let Some(scale) = lookup_scale(variables, target) {
-                        if scale > 0 {
-                            *source = Source::LiteralFloat(truncate_float(*f, scale));
+fn round_float(f: f64, scale: u32) -> f64 {
+    let factor = 10f64.powi(scale as i32);
+    let scaled = f * factor;
+    let rounded = if scaled >= 0.0 {
+        (scaled + 0.5).trunc()
+    } else {
+        (scaled - 0.5).trunc()
+    };
+    rounded / factor
+}
+
+fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Option<Statement> {
+    match stmt {
+        Statement::Move { source, target } => {
+            if let Some(scale) = lookup_scale(variables, target) {
+                if scale > 0 {
+                    match source {
+                        Source::LiteralFloat(f) => {
+                            return Some(Statement::Move {
+                                source: Source::LiteralFloat(truncate_float(*f, scale)),
+                                target: target.clone(),
+                            });
                         }
+                        Source::Variable(_) => {
+                            return Some(Statement::MoveScaled {
+                                source: source.clone(),
+                                target: target.clone(),
+                                scale,
+                                rounded: false,
+                            });
+                        }
+                        _ => return None,
                     }
                 }
             }
+            None
+        }
+        Statement::MoveRounded { source, target } => {
+            if let Some(scale) = lookup_scale(variables, target) {
+                if scale > 0 {
+                    match source {
+                        Source::LiteralFloat(f) => {
+                            return Some(Statement::Move {
+                                source: Source::LiteralFloat(round_float(*f, scale)),
+                                target: target.clone(),
+                            });
+                        }
+                        Source::Variable(_) => {
+                            return Some(Statement::MoveScaled {
+                                source: source.clone(),
+                                target: target.clone(),
+                                scale,
+                                rounded: true,
+                            });
+                        }
+                        _ => return None,
+                    }
+                }
+            }
+            Some(Statement::Move {
+                source: source.clone(),
+                target: target.clone(),
+            })
+        }
+        _ => None,
+    }
+}
+
+fn truncate_moves(stmts: &mut [Statement], variables: &[VariableDefinition]) {
+    for stmt in stmts.iter_mut() {
+        if let Some(new_stmt) = try_normalize_move(stmt, variables) {
+            *stmt = new_stmt;
+        }
+        match stmt {
             Statement::If { then_branch, else_branch, .. } => {
                 truncate_moves(then_branch.as_mut_slice(), variables);
                 if let Some(eb) = else_branch { truncate_moves(eb.as_mut_slice(), variables); }
