@@ -252,7 +252,7 @@ impl Interpreter {
 
             crate::ir::Statement::For { .. } => {}
 
-            crate::ir::Statement::PerformUntil { condition, body } => {
+            crate::ir::Statement::PerformUntil { condition, body, .. } => {
                 while !self.evaluate_condition(condition) {
                     self.execute_block(body);
                 }

@@ -305,10 +305,25 @@ fn parse_statement(
                     anyhow::bail!("PERFORM UNTIL needs 3-token condition (left op right): {}", line);
                 }
                 Ok(Statement::PerformUntil {
+                    name: None,
                     condition: Condition {
                         left: parts[2].to_string(),
                         operator: parts[3].to_string(),
                         right: parts[4].to_string(),
+                    },
+                    body: Vec::new(),
+                })
+            } else if parts.len() >= 5 && parts[2..].iter().any(|p| p.eq_ignore_ascii_case("until")) {
+                let until_idx = parts[2..].iter().position(|p| p.eq_ignore_ascii_case("until")).unwrap() + 2;
+                if until_idx + 3 >= parts.len() {
+                    anyhow::bail!("PERFORM <name> UNTIL requires 3-token condition: {}", line);
+                }
+                Ok(Statement::PerformUntil {
+                    name: Some(parts[1].to_string()),
+                    condition: Condition {
+                        left: parts[until_idx+1].to_string(),
+                        operator: parts[until_idx+2].to_string(),
+                        right: parts[until_idx+3].to_string(),
                     },
                     body: Vec::new(),
                 })
@@ -553,7 +568,7 @@ fn parse_block_statement(
                 return Ok(Statement::Perform { name: None, body });
             }
             Statement::PerformUntil { condition, .. } => {
-                return Ok(Statement::PerformUntil { condition, body });
+                return Ok(Statement::PerformUntil { name: None, condition, body });
             }
             _ => return Ok(header_stmt),
         }
@@ -854,7 +869,17 @@ fn resolve_performs(
                     resolve_performs(eb.as_mut_slice(), paragraphs, depth + 1);
                 }
             }
-            Statement::PerformUntil { body, .. } => {
+            Statement::PerformUntil { name, body, .. } => {
+                if let Some(ref n) = name {
+                    if body.is_empty() {
+                        if let Some(par_body) = paragraphs.get(n) {
+                            let mut resolved = par_body.clone();
+                            resolve_performs(resolved.as_mut_slice(), paragraphs, depth + 1);
+                            *body = resolved;
+                            *name = None;
+                        }
+                    }
+                }
                 resolve_performs(body.as_mut_slice(), paragraphs, depth + 1);
             }
             Statement::PerformVarying { body, .. } => {

@@ -40,7 +40,7 @@ pub fn lower_statement(stmt: &AstStatement) -> Statement {
                 .map(|b| b.iter().map(lower_statement).collect()),
         },
 
-        AstStatement::PerformUntil { condition, body } => Statement::PerformUntil {
+        AstStatement::PerformUntil { condition, body } => Statement::PerformUntil { name: None,
             condition: Condition {
                 left: condition.left.clone(),
                 operator: condition.operator.clone(),

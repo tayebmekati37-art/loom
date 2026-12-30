@@ -225,7 +225,7 @@ fn collect_use_def_chains(statements: &[Statement], chains: &mut UseDefChains, i
                 collect_use_def_chains(body, chains, index);
             }
 
-            Statement::PerformUntil { condition, body } => {
+            Statement::PerformUntil { condition, body, .. } => {
                 collect_condition_uses(condition, current_index, chains);
                 collect_use_def_chains(body, chains, index);
             }
@@ -1906,7 +1906,7 @@ fn validate_ssa_uses(program: &Program) {
                     }
                 }
 
-                Statement::PerformUntil { condition, body } => {
+                Statement::PerformUntil { condition, body, .. } => {
                     validate_condition_use(condition, definitions);
                     validate_statements(body, definitions);
                 }

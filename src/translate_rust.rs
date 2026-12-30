@@ -132,7 +132,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             }
         }
 
-        Statement::PerformUntil { condition, body } => {
+        Statement::PerformUntil { condition, body, .. } => {
             let lhs = rust_operand(&condition.left);
             let op = rust_operator(&condition.operator);
             let rhs = rust_operand(&condition.right);

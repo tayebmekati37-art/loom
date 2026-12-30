@@ -427,7 +427,7 @@ fn collect_variables(stmts: &[ir::Statement], set: &mut std::collections::HashSe
                 collect_variables(body, set);
             }
 
-            ir::Statement::PerformUntil { condition, body } => {
+            ir::Statement::PerformUntil { condition, body, .. } => {
                 set.insert(condition.left.clone());
 
                 collect_variables(body, set);

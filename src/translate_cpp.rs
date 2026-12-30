@@ -191,7 +191,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             writeln!(out, "{}{} += {};", indent(level + 1), var_ident, cpp_expr(by)).unwrap();
             writeln!(out, "{}}}", pad).unwrap();
         }
-        Statement::PerformUntil { condition, body } => {
+        Statement::PerformUntil { condition, body, .. } => {
             let lhs = cpp_operand(&condition.left);
             let op = cpp_operator(&condition.operator);
             let rhs = cpp_operand(&condition.right);
