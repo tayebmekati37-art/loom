@@ -92,7 +92,7 @@ fn mk_var(name: String) -> VariableDefinition {
     VariableDefinition {
         picture: None,
         name,
-        pic: Some(PicType::Numeric),
+        pic: Some(PicType::Numeric { signed: false }),
         occurs: None,
         redefines: None,
         initial_value: None,

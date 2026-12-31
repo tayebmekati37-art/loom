@@ -109,6 +109,7 @@ pub enum Statement {
         target: String,
         scale: u32,
         rounded: bool,
+        signed: bool,
     },
 
     MoveRounded {
@@ -253,8 +254,8 @@ pub enum FileMode {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum PicType {
-    Numeric,
-    Decimal { scale: u32 },
+    Numeric { signed: bool },
+    Decimal { scale: u32, signed: bool },
     PackedDecimal,
     Alpha,
 }

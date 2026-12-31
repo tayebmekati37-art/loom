@@ -197,3 +197,8 @@ fn pic_scale_var_equivalent_across_targets() {
 fn perform_para_until_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/perform_para_until");
 }
+
+#[test]
+fn pic_signed_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/pic_signed");
+}

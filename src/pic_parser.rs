@@ -8,11 +8,11 @@ pub fn parse_pic(pic: &str) -> Option<PicType> {
     }
 
     if upper.contains("V") {
-        return Some(PicType::Decimal { scale: 0 });
+        return Some(PicType::Decimal { scale: 0, signed: false });
     }
 
     if upper.contains("9") {
-        return Some(PicType::Numeric);
+        return Some(PicType::Numeric { signed: false });
     }
 
     None

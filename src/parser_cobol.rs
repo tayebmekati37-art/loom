@@ -149,9 +149,9 @@ fn parse_variable_definition(line: &str) -> Option<VariableDefinition> {
     let pic_text = parts[3].to_uppercase();
 
     let pic = if pic_text.contains('V') {
-        Some(PicType::Decimal { scale: extract_scale(&pic_text) })
+        Some(PicType::Decimal { scale: extract_scale(&pic_text), signed: extract_signed(&pic_text) })
     } else if pic_text.contains('9') {
-        Some(PicType::Numeric)
+        Some(PicType::Numeric { signed: extract_signed(&pic_text) })
     } else {
         Some(PicType::Alpha)
     };
@@ -638,9 +638,14 @@ fn extract_scale(pic_text: &str) -> u32 {
     total
 }
 
-fn lookup_scale(variables: &[VariableDefinition], name: &str) -> Option<u32> {
+fn extract_signed(pic_text: &str) -> bool {
+    pic_text.to_uppercase().contains('S')
+}
+
+fn lookup_pic_info(variables: &[VariableDefinition], name: &str) -> Option<(u32, bool)> {
     variables.iter().find(|v| v.name == name).and_then(|v| match &v.pic {
-        Some(PicType::Decimal { scale }) => Some(*scale),
+        Some(PicType::Decimal { scale, signed }) => Some((*scale, *signed)),
+        Some(PicType::Numeric { signed }) => Some((0, *signed)),
         _ => None,
     })
 }
@@ -664,49 +669,81 @@ fn round_float(f: f64, scale: u32) -> f64 {
 fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Option<Statement> {
     match stmt {
         Statement::Move { source, target } => {
-            if let Some(scale) = lookup_scale(variables, target) {
-                if scale > 0 {
-                    match source {
-                        Source::LiteralFloat(f) => {
+            if let Some((scale, signed)) = lookup_pic_info(variables, target) {
+                match source {
+                    Source::Literal(n) => {
+                        let raw = *n as f64;
+                        let mut val = raw;
+                        if !signed { val = val.abs(); }
+                        if scale > 0 { val = truncate_float(val, scale); }
+                        if (val - raw).abs() > 1e-10 {
                             return Some(Statement::Move {
-                                source: Source::LiteralFloat(truncate_float(*f, scale)),
+                                source: Source::LiteralFloat(val),
                                 target: target.clone(),
                             });
                         }
-                        Source::Variable(_) => {
+                    }
+                    Source::LiteralFloat(f) => {
+                        let mut val = *f;
+                        if !signed { val = val.abs(); }
+                        if scale > 0 { val = truncate_float(val, scale); }
+                        if (val - f).abs() > 1e-10 {
+                            return Some(Statement::Move {
+                                source: Source::LiteralFloat(val),
+                                target: target.clone(),
+                            });
+                        }
+                    }
+                    Source::Variable(_) => {
+                        if scale > 0 || !signed {
                             return Some(Statement::MoveScaled {
                                 source: source.clone(),
                                 target: target.clone(),
                                 scale,
                                 rounded: false,
+                                signed,
                             });
                         }
-                        _ => return None,
                     }
+                    _ => return None,
                 }
             }
             None
         }
         Statement::MoveRounded { source, target } => {
-            if let Some(scale) = lookup_scale(variables, target) {
-                if scale > 0 {
-                    match source {
-                        Source::LiteralFloat(f) => {
-                            return Some(Statement::Move {
-                                source: Source::LiteralFloat(round_float(*f, scale)),
-                                target: target.clone(),
-                            });
-                        }
-                        Source::Variable(_) => {
+            if let Some((scale, signed)) = lookup_pic_info(variables, target) {
+                match source {
+                    Source::Literal(n) => {
+                        let raw = *n as f64;
+                        let mut val = raw;
+                        if !signed { val = val.abs(); }
+                        if scale > 0 { val = round_float(val, scale); }
+                        return Some(Statement::Move {
+                            source: Source::LiteralFloat(val),
+                            target: target.clone(),
+                        });
+                    }
+                    Source::LiteralFloat(f) => {
+                        let mut val = *f;
+                        if !signed { val = val.abs(); }
+                        if scale > 0 { val = round_float(val, scale); }
+                        return Some(Statement::Move {
+                            source: Source::LiteralFloat(val),
+                            target: target.clone(),
+                        });
+                    }
+                    Source::Variable(_) => {
+                        if scale > 0 || !signed {
                             return Some(Statement::MoveScaled {
                                 source: source.clone(),
                                 target: target.clone(),
                                 scale,
                                 rounded: true,
+                                signed,
                             });
                         }
-                        _ => return None,
                     }
+                    _ => return None,
                 }
             }
             Some(Statement::Move {

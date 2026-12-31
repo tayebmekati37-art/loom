@@ -69,7 +69,7 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             };
             writeln!(out, "{}{} = {};", pad, target_ident, source_expr).unwrap();
         }
-        Statement::MoveScaled { source, target, scale, rounded } => {
+        Statement::MoveScaled { source, target, scale, rounded, signed } => {
             let target_ident = cpp_ident(target);
             let source_expr = match source {
                 Source::Literal(n) => format!("{}.0", n),
@@ -77,11 +77,20 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 Source::LiteralString(s) => format!("{:?}", s),
                 Source::Variable(v) => cpp_ident(v),
             };
-            let factor = 10f64.powi(*scale as i32);
-            if *rounded {
-                writeln!(out, "{}{} = std::trunc({} * {:?} + std::copysign(0.5, {})) / {:?};", pad, target_ident, source_expr, factor, source_expr, factor).unwrap();
+            let abs_expr = if *signed {
+                source_expr.clone()
             } else {
-                writeln!(out, "{}{} = std::trunc({} * {:?}) / {:?};", pad, target_ident, source_expr, factor, factor).unwrap();
+                format!("std::fabs({})", source_expr)
+            };
+            if *scale == 0 {
+                writeln!(out, "{}{} = {};", pad, target_ident, abs_expr).unwrap();
+            } else {
+                let factor = 10f64.powi(*scale as i32);
+                if *rounded {
+                    writeln!(out, "{}{} = std::trunc({} * {:?} + std::copysign(0.5, {})) / {:?};", pad, target_ident, abs_expr, factor, abs_expr, factor).unwrap();
+                } else {
+                    writeln!(out, "{}{} = std::trunc({} * {:?}) / {:?};", pad, target_ident, abs_expr, factor, factor).unwrap();
+                }
             }
         }
         Statement::MoveRounded { source, target } => {
