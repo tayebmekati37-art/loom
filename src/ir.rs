@@ -139,6 +139,12 @@ pub enum Statement {
         expr: Expression,
     },
 
+    ComputeRounded {
+        target: String,
+        expr: Expression,
+        scale: u32,
+    },
+
     If {
         condition: Condition,
         then_branch: Vec<Statement>,
@@ -492,6 +498,7 @@ pub mod ir_invariants {
             Statement::ExecSql { .. } => "ExecSql",
             Statement::DeclareSection { .. } => "DeclareSection",
             Statement::Compute { .. } => "Compute",
+    Statement::ComputeRounded { .. } => "ComputeRounded",
             Statement::If { .. } => "If",
             Statement::Perform { .. } => "Perform",
             Statement::PerformUntil { .. } => "PerformUntil",

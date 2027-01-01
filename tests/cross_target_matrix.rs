@@ -202,3 +202,8 @@ fn perform_para_until_equivalent_across_targets() {
 fn pic_signed_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/pic_signed");
 }
+
+#[test]
+fn compute_rounded_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/compute_rounded");
+}

@@ -133,6 +133,11 @@ impl Interpreter {
 
             crate::ir::Statement::MoveRounded { .. } => {}
 
+            crate::ir::Statement::ComputeRounded { target, expr, .. } => {
+                let value = self.evaluate_expression(expr);
+                self.vars.insert(target.clone(), value);
+            }
+
             crate::ir::Statement::If {
                 condition,
                 then_branch,

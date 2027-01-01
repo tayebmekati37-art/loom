@@ -437,6 +437,10 @@ fn collect_variables(stmts: &[ir::Statement], set: &mut std::collections::HashSe
                 set.insert(target.clone());
             }
 
+            ir::Statement::ComputeRounded { target, .. } => {
+                set.insert(target.clone());
+            }
+
             ir::Statement::For { variable, body, .. } => {
                 set.insert(variable.clone());
 

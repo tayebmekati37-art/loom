@@ -108,6 +108,7 @@ pub fn parse_program_with_unsupported(input: &str) -> Result<ParsedProgram> {
     }
     resolve_performs(&mut main_statements, &paragraphs, 0);
     truncate_moves(&mut main_statements, &variables);
+    normalize_computes(&mut main_statements, &variables)?;
 
     Ok(ParsedProgram { statements: main_statements, unsupported, variables })
 }
@@ -358,10 +359,22 @@ fn parse_statement(
         }
         "compute" => {
             if parts.len() < 4 { anyhow::bail!("Invalid COMPUTE"); }
-            Ok(Statement::Compute {
-                target: parts[1].to_string(),
-                expr: parse_expression(&parts[3..]),
-            })
+            let is_rounded = parts[2].eq_ignore_ascii_case("ROUNDED");
+            if is_rounded {
+                if parts.len() < 6 || parts[3] != "=" {
+                    anyhow::bail!("COMPUTE ROUNDED requires: COMPUTE <target> ROUNDED = <expr>");
+                }
+                Ok(Statement::ComputeRounded {
+                    target: parts[1].to_string(),
+                    expr: parse_expression(&parts[4..]),
+                    scale: 0,
+                })
+            } else {
+                Ok(Statement::Compute {
+                    target: parts[1].to_string(),
+                    expr: parse_expression(&parts[3..]),
+                })
+            }
         }
         "end-perform" => {
             unsupported.push(UnsupportedRecord {
@@ -753,6 +766,34 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
         }
         _ => None,
     }
+}
+
+fn normalize_computes(stmts: &mut [Statement], variables: &[VariableDefinition]) -> Result<()> {
+    for stmt in stmts.iter_mut() {
+        match stmt {
+            Statement::ComputeRounded { target, scale, .. } => {
+                match lookup_pic_info(variables, target) {
+                    Some((s, _)) => { *scale = s; }
+                    None => {
+                        anyhow::bail!("COMPUTE ROUNDED requires a numeric target (variable not found or not numeric): {}", target);
+                    }
+                }
+            }
+            Statement::If { then_branch, else_branch, .. } => {
+                normalize_computes(then_branch.as_mut_slice(), variables)?;
+                if let Some(eb) = else_branch { normalize_computes(eb.as_mut_slice(), variables)?; }
+            }
+            Statement::Perform { body, .. } => normalize_computes(body.as_mut_slice(), variables)?,
+            Statement::PerformUntil { body, .. } => normalize_computes(body.as_mut_slice(), variables)?,
+            Statement::PerformVarying { body, .. } => normalize_computes(body.as_mut_slice(), variables)?,
+            Statement::For { body, .. } => normalize_computes(body.as_mut_slice(), variables)?,
+            Statement::Evaluate { when_clauses, .. } => {
+                for c in when_clauses { normalize_computes(c.body.as_mut_slice(), variables)?; }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn truncate_moves(stmts: &mut [Statement], variables: &[VariableDefinition]) {

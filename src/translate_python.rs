@@ -251,6 +251,16 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}{} = _parts[{}] if len(_parts) > {} else \"\"", pad, target_ident, i, i).unwrap();
             }
         }
+        Statement::ComputeRounded { target, expr, scale } => {
+            let target_ident = python_ident(target);
+            let expr_str = py_expr(expr);
+            if *scale == 0 {
+                writeln!(out, "{}{} = int(({}) + (0.5 if ({}) >= 0 else -0.5))", pad, target_ident, expr_str, expr_str).unwrap();
+            } else {
+                let factor = 10i64.pow(*scale);
+                writeln!(out, "{}{} = int(({}) * {} + (0.5 if ({}) >= 0 else -0.5)) / {}", pad, target_ident, expr_str, factor, expr_str, factor).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}# unsupported statement", pad).unwrap();
         }

@@ -229,6 +229,16 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
             }
             writeln!(out, "{}}}", pad).unwrap();
         }
+        Statement::ComputeRounded { target, expr, scale } => {
+            let target_ident = cpp_ident(target);
+            let expr_str = cpp_expr(expr);
+            if *scale == 0 {
+                writeln!(out, "{}{} = std::round({});", pad, target_ident, expr_str).unwrap();
+            } else {
+                let factor = 10f64.powi(*scale as i32);
+                writeln!(out, "{}{} = std::round({} * {:?}) / {:?};", pad, target_ident, expr_str, factor, factor).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}// unsupported statement", pad).unwrap();
         }

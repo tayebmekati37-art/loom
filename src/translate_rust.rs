@@ -231,6 +231,16 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 writeln!(out, "{}{} = _parts.next().unwrap_or(\"\").to_string();", pad, target_ident).unwrap();
             }
         }
+        Statement::ComputeRounded { target, expr, scale } => {
+            let target_ident = rust_ident(target);
+            let expr_str = rust_expr(expr);
+            if *scale == 0 {
+                writeln!(out, "{}{} = ({}.signum() * 0.5 + {}).trunc();", pad, target_ident, expr_str, expr_str).unwrap();
+            } else {
+                let factor = 10f64.powi(*scale as i32);
+                writeln!(out, "{}{} = ({} * {:?} + ({}).signum() * 0.5).trunc() / {:?};", pad, target_ident, expr_str, factor, expr_str, factor).unwrap();
+            }
+        }
         _ => {
             writeln!(out, "{}// Unsupported statement", pad).unwrap();
         }
@@ -311,7 +321,7 @@ fn rust_string_source(s: &str) -> String {
 fn rust_expr(expr: &Expression) -> String {
     match expr {
         Expression::Literal(Literal::Int(n)) => format!("{}.0", n),
-        Expression::Literal(Literal::Float(n)) => format!("{:?}", n),
+        Expression::Literal(Literal::Float(n)) => format!("{:?}_f64", n),
         Expression::Literal(Literal::String(s)) => format!("{:?}.to_string()", s),
         Expression::Variable(v) => rust_ident(v),
         Expression::Binary { left, operator, right } => {
