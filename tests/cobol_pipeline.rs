@@ -645,3 +645,32 @@ fn compute_rounded_cobol_python_target_matches_expected() {
     let stdout = run_python(&py);
     assert_eq!(stdout, expected, "compute_rounded Python mismatch:\n{}\n", py);
 }
+
+
+// --- M29: PIC integer (scale=0) truncation ---
+
+#[test]
+fn pic_integer_trunc_cobol_rust_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/pic_integer_trunc/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/pic_integer_trunc/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read pic_integer_trunc/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read pic_integer_trunc/expected.txt").trim().replace("\r\n", "\n");
+    let rust = translate_cobol_to_rust(&source);
+    let stdout = compile_and_run(&rust);
+    assert_eq!(stdout, expected, "pic_integer_trunc Rust mismatch:\n{}\n", rust);
+}
+
+#[test]
+fn pic_integer_trunc_cobol_python_target_matches_expected() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let cob_path = format!("{}/tests/cobol/pic_integer_trunc/program.cob", dir);
+    let exp_path = format!("{}/tests/cobol/pic_integer_trunc/expected.txt", dir);
+    let source = std::fs::read_to_string(&cob_path).expect("read pic_integer_trunc/program.cob");
+    let expected = std::fs::read_to_string(&exp_path)
+        .expect("read pic_integer_trunc/expected.txt").trim().replace("\r\n", "\n");
+    let py = translate_cobol_to_python(&source);
+    let stdout = run_python(&py);
+    assert_eq!(stdout, expected, "pic_integer_trunc Python mismatch:\n{}\n", py);
+}

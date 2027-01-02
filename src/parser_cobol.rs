@@ -688,7 +688,7 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
                         let raw = *n as f64;
                         let mut val = raw;
                         if !signed { val = val.abs(); }
-                        if scale > 0 { val = truncate_float(val, scale); }
+                        val = truncate_float(val, scale);
                         if (val - raw).abs() > 1e-10 {
                             return Some(Statement::Move {
                                 source: Source::LiteralFloat(val),
@@ -699,7 +699,7 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
                     Source::LiteralFloat(f) => {
                         let mut val = *f;
                         if !signed { val = val.abs(); }
-                        if scale > 0 { val = truncate_float(val, scale); }
+                        val = truncate_float(val, scale);
                         if (val - f).abs() > 1e-10 {
                             return Some(Statement::Move {
                                 source: Source::LiteralFloat(val),
@@ -708,15 +708,13 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
                         }
                     }
                     Source::Variable(_) => {
-                        if scale > 0 || !signed {
-                            return Some(Statement::MoveScaled {
-                                source: source.clone(),
-                                target: target.clone(),
-                                scale,
-                                rounded: false,
-                                signed,
-                            });
-                        }
+                        return Some(Statement::MoveScaled {
+                            source: source.clone(),
+                            target: target.clone(),
+                            scale,
+                            rounded: false,
+                            signed,
+                        });
                     }
                     _ => return None,
                 }
@@ -730,7 +728,7 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
                         let raw = *n as f64;
                         let mut val = raw;
                         if !signed { val = val.abs(); }
-                        if scale > 0 { val = round_float(val, scale); }
+                        val = round_float(val, scale);
                         return Some(Statement::Move {
                             source: Source::LiteralFloat(val),
                             target: target.clone(),
@@ -739,22 +737,20 @@ fn try_normalize_move(stmt: &Statement, variables: &[VariableDefinition]) -> Opt
                     Source::LiteralFloat(f) => {
                         let mut val = *f;
                         if !signed { val = val.abs(); }
-                        if scale > 0 { val = round_float(val, scale); }
+                        val = round_float(val, scale);
                         return Some(Statement::Move {
                             source: Source::LiteralFloat(val),
                             target: target.clone(),
                         });
                     }
                     Source::Variable(_) => {
-                        if scale > 0 || !signed {
-                            return Some(Statement::MoveScaled {
-                                source: source.clone(),
-                                target: target.clone(),
-                                scale,
-                                rounded: true,
-                                signed,
-                            });
-                        }
+                        return Some(Statement::MoveScaled {
+                            source: source.clone(),
+                            target: target.clone(),
+                            scale,
+                            rounded: true,
+                            signed,
+                        });
                     }
                     _ => return None,
                 }

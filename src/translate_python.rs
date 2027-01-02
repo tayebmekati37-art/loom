@@ -90,7 +90,11 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 format!("abs({})", source_expr)
             };
             if *scale == 0 {
-                writeln!(out, "{}{} = {}", pad, target_ident, abs_expr).unwrap();
+                if *rounded {
+                    writeln!(out, "{}{} = int(({}) + (0.5 if ({}) >= 0 else -0.5))", pad, target_ident, abs_expr, abs_expr).unwrap();
+                } else {
+                    writeln!(out, "{}{} = int({})", pad, target_ident, abs_expr).unwrap();
+                }
             } else {
                 let factor = 10i64.pow(*scale);
                 if *rounded {

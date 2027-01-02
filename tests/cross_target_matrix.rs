@@ -207,3 +207,8 @@ fn pic_signed_equivalent_across_targets() {
 fn compute_rounded_equivalent_across_targets() {
     run_fixture_across_targets("tests/cobol/compute_rounded");
 }
+
+#[test]
+fn pic_integer_trunc_equivalent_across_targets() {
+    run_fixture_across_targets("tests/cobol/pic_integer_trunc");
+}

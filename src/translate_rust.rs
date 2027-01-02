@@ -67,7 +67,11 @@ fn translate_statement(stmt: &Statement, level: usize, out: &mut String) {
                 format!("({}).abs()", source_expr)
             };
             if *scale == 0 {
-                writeln!(out, "{}{} = {};", pad, target_ident, abs_expr).unwrap();
+                if *rounded {
+                    writeln!(out, "{}{} = ({} + ({}).signum() * 0.5).trunc();", pad, target_ident, abs_expr, abs_expr).unwrap();
+                } else {
+                    writeln!(out, "{}{} = ({}).trunc();", pad, target_ident, abs_expr).unwrap();
+                }
             } else {
                 let factor = 10f64.powi(*scale as i32);
                 if *rounded {
